@@ -5,8 +5,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { verifyTheme, stageTheme } from '../../theme/ohtf/stage.mjs';
-import { configurationBlock, sharedConfiguration } from '../../s/sync-ohtf-theme.mjs';
+import { FONT_FILES, verifyTheme, stageTheme } from '../../theme/ohtf/stage.mjs';
+import { FONT_FILES as SYNC_FONT_FILES, configurationBlock, sharedConfiguration } from '../../s/sync-ohtf-theme.mjs';
 
 const temporary = mkdtempSync(path.join(tmpdir(), 'pews-theme-'));
 afterAll(() => rmSync(temporary, { recursive: true, force: true }));
@@ -21,17 +21,35 @@ describe('portable OHTF branding', () => {
     expect(manifest.sourceFiles['docs/stylesheets/extra.css']).toBe(manifest.files['assets/ohtf.css']);
     expect(manifest.sourceFiles['docs/assets/ohtf-mark.svg']).toBe(manifest.files['assets/ohtf-mark.svg']);
     expect(manifest.sourceFiles['docs/assets/ohtf-avatar.svg']).toBe(manifest.files['assets/ohtf-avatar.svg']);
+    expect(manifest.sourceFiles['docs/stylesheets/fonts.css']).toBe(manifest.files['assets/fonts.css']);
+    for (const file of FONT_FILES) {
+      expect(manifest.sourceFiles[`docs/assets/fonts/${file}`]).toBe(manifest.files[`assets/fonts/${file}`]);
+    }
+  });
+
+  it('imports and stages the same self-hosted font inventory', () => {
+    expect(SYNC_FONT_FILES).toEqual(FONT_FILES);
+    expect(read('base.yml')).toMatch(/^  font: false$/m);
+    expect(read('base.yml')).toMatch(/extra_css:\n  - ohtf\/fonts.css\n  - ohtf\/ohtf.css/);
+    const fonts = read('assets/fonts.css');
+    expect(fonts).not.toMatch(/googleapis|gstatic|https?:/);
+    for (const file of FONT_FILES.filter(name => name.endsWith('.woff2'))) {
+      expect(fonts).toContain(`../assets/fonts/${file}`);
+    }
   });
 
   it('stages exact public assets without requiring a sibling checkout', () => {
     const docs = path.join(temporary, 'docs');
     stageTheme(docs);
-    for (const file of ['ohtf.css', 'ohtf-mark.svg', 'ohtf-avatar.svg']) {
+    for (const file of ['ohtf.css', 'fonts.css', 'ohtf-mark.svg', 'ohtf-avatar.svg']) {
       expect(readFileSync(path.join(docs, 'ohtf', file), 'utf8')).toBe(read(`assets/${file}`));
+    }
+    for (const file of FONT_FILES) {
+      expect(readFileSync(path.join(docs, 'assets', 'fonts', file)).equals(readFileSync(new URL(`assets/fonts/${file}`, bundle)))).toBe(true);
     }
   });
 
-  it.each(['base.yml', 'assets/ohtf.css', 'assets/ohtf-mark.svg', 'assets/ohtf-avatar.svg'])('rejects drift in %s', file => {
+  it.each(['base.yml', 'assets/ohtf.css', 'assets/fonts.css', 'assets/ohtf-mark.svg', 'assets/ohtf-avatar.svg', `assets/fonts/${FONT_FILES[5]}`])('rejects drift in %s', file => {
     const copy = path.join(temporary, file.replaceAll('/', '-'));
     cpSync(bundle, copy, { recursive: true });
     writeFileSync(path.join(copy, file), 'unreviewed change');
@@ -79,9 +97,11 @@ describe('portable OHTF branding', () => {
   it('loads branding only in the documentation host, never in chart frames', () => {
     const config = readFileSync(new URL('../../mkdocs.yml', import.meta.url), 'utf8');
     expect(config).toContain('INHERIT: theme/ohtf/base.yml');
-    expect(config).toMatch(/extra_css:\n  - ohtf\/ohtf.css\n  - stylesheets\/extra.css/);
+    expect(config).toMatch(/extra_css:\n  - ohtf\/fonts.css\n  - ohtf\/ohtf.css\n  - stylesheets\/extra.css/);
     for (const file of ['../../demo/demo.html', '../../demo/index.html', '../../chart/styles.css']) {
-      expect(readFileSync(new URL(file, import.meta.url), 'utf8')).not.toContain('ohtf.css');
+      const content = readFileSync(new URL(file, import.meta.url), 'utf8');
+      expect(content).not.toContain('ohtf.css');
+      expect(content).not.toContain('ohtf/fonts.css');
     }
     const css = readFileSync(new URL('../../docs/stylesheets/extra.css', import.meta.url), 'utf8');
     expect(css).toContain('body:has(.pews-demo) .md-grid');

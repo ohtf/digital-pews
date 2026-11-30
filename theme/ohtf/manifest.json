@@ -1,18 +1,32 @@
 {
   "schemaVersion": 1,
   "sourceRepository": "https://github.com/ohtf/openhealthtechnology.org-website",
-  "sourceRevision": "fbd7a040fa7199159ec60f45131e1642abfa98da",
+  "sourceRevision": "2d176e523a880e003879140c578b765f34311a42",
   "license": "CC-BY-SA-4.0",
   "sourceFiles": {
-    "mkdocs.yml": "b2e2bab2f9bb892c4a6cd6e028e43c124331c63d6eccd028644180c195a584e5",
+    "mkdocs.yml": "13d2375fc46bb15adc29b9fafe1f7585e7e16c30b219a2c2192e87e3ea65b447",
     "docs/stylesheets/extra.css": "de6ebced109190767c0f284368ede0b9542022daf3db9e68c7fbadd023df9930",
+    "docs/stylesheets/fonts.css": "ed67a70e83ae09cb0e45e7637b07276807f98c01269fc5fe731a6f1f316299cc",
     "docs/assets/ohtf-mark.svg": "d914ae499d49ac0e4d1214ffec758c9949ba929c76136c72cb9aba0f40d2acb8",
-    "docs/assets/ohtf-avatar.svg": "551634caeb5b5bf22ef75551f3497cae803658a0a658bf20c27bd48eae6ff8b7"
+    "docs/assets/ohtf-avatar.svg": "551634caeb5b5bf22ef75551f3497cae803658a0a658bf20c27bd48eae6ff8b7",
+    "docs/assets/fonts/atkinson-hyperlegible-mono/OFL.txt": "1ebb31cf7393164f20d10c1d48406cddb5314feff8465531cf1e4ba37e9dd740",
+    "docs/assets/fonts/atkinson-hyperlegible-mono/atkinson-hyperlegible-mono-italic.woff2": "cc63ac7c55a97ba3ce0def9224252f629d92822e99f9dceedf0b43928e7d26ff",
+    "docs/assets/fonts/atkinson-hyperlegible-mono/atkinson-hyperlegible-mono.woff2": "9f4131382bb1d8af2f5fc31b2baed6200b314ad838371dcf3e1f85b6156de698",
+    "docs/assets/fonts/atkinson-hyperlegible-next/OFL.txt": "aca6a428580965d2297d1b718042dd427c2a9443ece3b0d02d758e161e0c4030",
+    "docs/assets/fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next-italic.woff2": "34491c5a87f711d314637962f69267d28c7df3ed498082c990cdfbbc02ebf3f2",
+    "docs/assets/fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next.woff2": "f46cf9d7703fba89c62c184926ade3c950af6e35ccfeba5f01b8f4fd81f95b88"
   },
   "files": {
-    "base.yml": "82d4539b892fbe6d098b9be4b37b2cb1bef35e9ced8ecd9a26d7a06426371392",
+    "base.yml": "7e1d61401a1a32e4b7e1032242421b23a1282d28b979086d8cad10503bdb78ef",
     "assets/ohtf.css": "de6ebced109190767c0f284368ede0b9542022daf3db9e68c7fbadd023df9930",
+    "assets/fonts.css": "ed67a70e83ae09cb0e45e7637b07276807f98c01269fc5fe731a6f1f316299cc",
     "assets/ohtf-mark.svg": "d914ae499d49ac0e4d1214ffec758c9949ba929c76136c72cb9aba0f40d2acb8",
-    "assets/ohtf-avatar.svg": "551634caeb5b5bf22ef75551f3497cae803658a0a658bf20c27bd48eae6ff8b7"
+    "assets/ohtf-avatar.svg": "551634caeb5b5bf22ef75551f3497cae803658a0a658bf20c27bd48eae6ff8b7",
+    "assets/fonts/atkinson-hyperlegible-mono/OFL.txt": "1ebb31cf7393164f20d10c1d48406cddb5314feff8465531cf1e4ba37e9dd740",
+    "assets/fonts/atkinson-hyperlegible-mono/atkinson-hyperlegible-mono-italic.woff2": "cc63ac7c55a97ba3ce0def9224252f629d92822e99f9dceedf0b43928e7d26ff",
+    "assets/fonts/atkinson-hyperlegible-mono/atkinson-hyperlegible-mono.woff2": "9f4131382bb1d8af2f5fc31b2baed6200b314ad838371dcf3e1f85b6156de698",
+    "assets/fonts/atkinson-hyperlegible-next/OFL.txt": "aca6a428580965d2297d1b718042dd427c2a9443ece3b0d02d758e161e0c4030",
+    "assets/fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next-italic.woff2": "34491c5a87f711d314637962f69267d28c7df3ed498082c990cdfbbc02ebf3f2",
+    "assets/fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next.woff2": "f46cf9d7703fba89c62c184926ade3c950af6e35ccfeba5f01b8f4fd81f95b88"
   }
 }

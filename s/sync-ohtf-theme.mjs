@@ -9,7 +9,23 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE_REPOSITORY = 'https://github.com/ohtf/openhealthtechnology.org-website';
-const SOURCE_FILES = ['mkdocs.yml', 'docs/stylesheets/extra.css', 'docs/assets/ohtf-mark.svg', 'docs/assets/ohtf-avatar.svg'];
+// Self-hosted typefaces: variable WOFF2 files and each family's OFL.txt.
+export const FONT_FILES = [
+  'atkinson-hyperlegible-mono/OFL.txt',
+  'atkinson-hyperlegible-mono/atkinson-hyperlegible-mono-italic.woff2',
+  'atkinson-hyperlegible-mono/atkinson-hyperlegible-mono.woff2',
+  'atkinson-hyperlegible-next/OFL.txt',
+  'atkinson-hyperlegible-next/atkinson-hyperlegible-next-italic.woff2',
+  'atkinson-hyperlegible-next/atkinson-hyperlegible-next.woff2',
+];
+const SOURCE_FILES = [
+  'mkdocs.yml',
+  'docs/stylesheets/extra.css',
+  'docs/stylesheets/fonts.css',
+  'docs/assets/ohtf-mark.svg',
+  'docs/assets/ohtf-avatar.svg',
+  ...FONT_FILES.map(file => `docs/assets/fonts/${file}`),
+];
 const sha256 = data => createHash('sha256').update(data).digest('hex');
 
 // Extract whole top-level mappings, not individual YAML values. This preserves
@@ -37,6 +53,7 @@ ${theme}
 ${configurationBlock(config, 'extra')}
 
 extra_css:
+  - ohtf/fonts.css
   - ohtf/ohtf.css
 `;
 }
@@ -51,26 +68,23 @@ export function syncTheme(source, { check = false } = {}) {
   const revision = git(['rev-parse', 'HEAD']);
   const inputs = new Map(SOURCE_FILES.map(file => [file, readFileSync(path.join(source, file))]));
   const base = sharedConfiguration(inputs.get('mkdocs.yml').toString());
+  const outputs = new Map([
+    ['base.yml', base],
+    ['assets/ohtf.css', inputs.get('docs/stylesheets/extra.css')],
+    ['assets/fonts.css', inputs.get('docs/stylesheets/fonts.css')],
+    ['assets/ohtf-mark.svg', inputs.get('docs/assets/ohtf-mark.svg')],
+    ['assets/ohtf-avatar.svg', inputs.get('docs/assets/ohtf-avatar.svg')],
+    ...FONT_FILES.map(file => [`assets/fonts/${file}`, inputs.get(`docs/assets/fonts/${file}`)]),
+  ]);
   const manifest = {
     schemaVersion: 1,
     sourceRepository: SOURCE_REPOSITORY,
     sourceRevision: revision,
     license: 'CC-BY-SA-4.0',
     sourceFiles: Object.fromEntries([...inputs].map(([file, data]) => [file, sha256(data)])),
-    files: {
-      'base.yml': sha256(base),
-      'assets/ohtf.css': sha256(inputs.get('docs/stylesheets/extra.css')),
-      'assets/ohtf-mark.svg': sha256(inputs.get('docs/assets/ohtf-mark.svg')),
-      'assets/ohtf-avatar.svg': sha256(inputs.get('docs/assets/ohtf-avatar.svg')),
-    },
+    files: Object.fromEntries([...outputs].map(([file, data]) => [file, sha256(data)])),
   };
-  const outputs = new Map([
-    ['base.yml', base],
-    ['assets/ohtf.css', inputs.get('docs/stylesheets/extra.css')],
-    ['assets/ohtf-mark.svg', inputs.get('docs/assets/ohtf-mark.svg')],
-    ['assets/ohtf-avatar.svg', inputs.get('docs/assets/ohtf-avatar.svg')],
-    ['manifest.json', `${JSON.stringify(manifest, null, 2)}\n`],
-  ]);
+  outputs.set('manifest.json', `${JSON.stringify(manifest, null, 2)}\n`);
   for (const [file, content] of outputs) {
     const destination = path.join(ROOT, 'theme/ohtf', file);
     if (check) {

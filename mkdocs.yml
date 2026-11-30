@@ -11,6 +11,7 @@ edit_uri: edit/main/
 docs_dir: .docs-source
 site_dir: site
 extra_css:
+  - ohtf/fonts.css
   - ohtf/ohtf.css
   - stylesheets/extra.css
 # Inherited lists are replaced, so retain the shared links when adding LinkedIn.

@@ -4,8 +4,9 @@ This is a portable, pinned snapshot of the [official OHTF website](https://githu
 
 ## What is shared
 
-- `base.yml`: the website's modern variant, Atkinson Hyperlegible Next/Mono typography, mark/favicon, light/dark palettes, navigation behaviour, social links and generator setting. Only the main-site-specific `custom_dir` is removed and the mark's asset paths are relocated.
+- `base.yml`: the website's modern variant, self-hosted typography (`font: false`), mark/favicon, light/dark palettes, navigation behaviour, social links and generator setting. Only the main-site-specific `custom_dir` is removed and the mark's asset paths are relocated.
 - `assets/ohtf.css`: the website's complete stylesheet, copied byte-for-byte, including Surgical Green and its exact tint scale. Landing/adviser selectors remain available for future sites but have no effect without those page classes.
+- `assets/fonts.css` and `assets/fonts/`: the website's self-hosted Atkinson Hyperlegible Next (text) and Mono (code) declarations and variable WOFF2 files, copied byte-for-byte with each family's `OFL.txt`. They are under the SIL Open Font License 1.1, not CC-BY-SA-4.0. Pages make no request to Google Fonts.
 - `assets/ohtf-mark.svg`: the official Chamberlen forceps mark, copied byte-for-byte.
 - `assets/ohtf-avatar.svg`: the official circular avatar used for the website header/favicon, copied byte-for-byte. Digital PEWS uses this as its interim project identity until a dedicated PEWS logo is agreed. The demo's copy is drift-tested against this asset.
 - `stage.mjs`: a dependency-free Node adapter that verifies the snapshot and copies its public assets into a site's documentation tree.
@@ -27,11 +28,12 @@ INHERIT: theme/ohtf/base.yml
 site_name: Project name
 site_url: https://example.org/project/
 extra_css:
+  - ohtf/fonts.css
   - ohtf/ohtf.css
   - stylesheets/project.css
 ```
 
-Zensical merges inherited mappings but replaces lists. Retain `ohtf/ohtf.css` when adding project CSS. Keep project title, navigation, repository links, footer/legal/licensing statements and content in the consuming site. The main website's hero/adviser templates are content, not generic theme chrome, and are intentionally not imported. Consumers with different navigation structure may override navigation features while retaining the brand settings.
+Zensical merges inherited mappings but replaces lists. Retain `ohtf/fonts.css` and `ohtf/ohtf.css`, in that order, when adding project CSS. `stageTheme()` writes the font files to `assets/fonts/` beside `ohtf/`, which is where `fonts.css` expects them. Keep project title, navigation, repository links, footer/legal/licensing statements and content in the consuming site. The main website's hero/adviser templates are content, not generic theme chrome, and are intentionally not imported. Consumers with different navigation structure may override navigation features while retaining the brand settings.
 
 Digital PEWS calls `stageTheme()` from its documentation staging process. PEWS-specific iframe geometry lives only in `docs/stylesheets/extra.css`. No branding CSS is loaded inside the clinical chart iframe, and clinical band/escalation colours must never be overridden by a documentation theme.
 

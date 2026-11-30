@@ -6,9 +6,9 @@ theme:
   language: en
   logo: ohtf/ohtf-avatar.svg
   favicon: ohtf/ohtf-avatar.svg
-  font:
-    text: Atkinson Hyperlegible Next
-    code: Atkinson Hyperlegible Mono
+  # Atkinson Hyperlegible Next and Mono are self-hosted by the fonts.css in
+  # extra_css; false stops the theme loading them from Google Fonts.
+  font: false
   icon:
     repo: fontawesome/brands/github
   features:
@@ -55,4 +55,5 @@ extra:
       name: Email OHTF
 
 extra_css:
+  - ohtf/fonts.css
   - ohtf/ohtf.css
