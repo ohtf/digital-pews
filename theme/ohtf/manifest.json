@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
   "sourceRepository": "https://github.com/ohtf/openhealthtechnology.org-website",
-  "sourceRevision": "2c835607ba23244cc6a896151dd051a0f6e700bc",
+  "sourceRevision": "fbd7a040fa7199159ec60f45131e1642abfa98da",
   "license": "CC-BY-SA-4.0",
   "sourceFiles": {
-    "mkdocs.yml": "e2cf6fefc1720db7b079b03ad521ed8172fb94895bbe18b9cbee2144c0b6f0f5",
+    "mkdocs.yml": "b2e2bab2f9bb892c4a6cd6e028e43c124331c63d6eccd028644180c195a584e5",
     "docs/stylesheets/extra.css": "de6ebced109190767c0f284368ede0b9542022daf3db9e68c7fbadd023df9930",
     "docs/assets/ohtf-mark.svg": "d914ae499d49ac0e4d1214ffec758c9949ba929c76136c72cb9aba0f40d2acb8",
     "docs/assets/ohtf-avatar.svg": "551634caeb5b5bf22ef75551f3497cae803658a0a658bf20c27bd48eae6ff8b7"
   },
   "files": {
-    "base.yml": "1a015b726dc398d7bb0052a9e6aeec8d6d38939a3f18ea2903bcfa45af779c40",
+    "base.yml": "82d4539b892fbe6d098b9be4b37b2cb1bef35e9ced8ecd9a26d7a06426371392",
     "assets/ohtf.css": "de6ebced109190767c0f284368ede0b9542022daf3db9e68c7fbadd023df9930",
     "assets/ohtf-mark.svg": "d914ae499d49ac0e4d1214ffec758c9949ba929c76136c72cb9aba0f40d2acb8",
     "assets/ohtf-avatar.svg": "551634caeb5b5bf22ef75551f3497cae803658a0a658bf20c27bd48eae6ff8b7"

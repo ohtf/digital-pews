@@ -4,7 +4,7 @@ This is a portable, pinned snapshot of the [official OHTF website](https://githu
 
 ## What is shared
 
-- `base.yml`: the website's modern variant, Inter/JetBrains Mono typography, mark/favicon, light/dark palettes, navigation behaviour, social links and generator setting. Only the main-site-specific `custom_dir` is removed and the mark's asset paths are relocated.
+- `base.yml`: the website's modern variant, Atkinson Hyperlegible Next/Mono typography, mark/favicon, light/dark palettes, navigation behaviour, social links and generator setting. Only the main-site-specific `custom_dir` is removed and the mark's asset paths are relocated.
 - `assets/ohtf.css`: the website's complete stylesheet, copied byte-for-byte, including Surgical Green and its exact tint scale. Landing/adviser selectors remain available for future sites but have no effect without those page classes.
 - `assets/ohtf-mark.svg`: the official Chamberlen forceps mark, copied byte-for-byte.
 - `assets/ohtf-avatar.svg`: the official circular avatar used for the website header/favicon, copied byte-for-byte. Digital PEWS uses this as its interim project identity until a dedicated PEWS logo is agreed. The demo's copy is drift-tested against this asset.
