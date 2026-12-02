@@ -29,6 +29,16 @@ These interact, so they should be decided together rather than piecemeal:
 
 Option 3 overlaps substantially with **R53** ("make the missing BP explicit with its applicable reason") and with the validation contract already queued as `SC-011`. Recommend deciding it once, there, rather than separately here.
 
+## Chart and contract findings (2026-12-02)
+
+Found while building the ED preview. None has been fixed: each changes inpatient behaviour, so each needs a clinical decision first.
+
+| ID | Finding | Current behaviour | Why it matters |
+| --- | --- | --- | --- |
+| B-07 | The inpatient scorer ignores recorded blood pressure reasons. [`data-model.md`](./data-model.md) documents `bloodPressureSystolic_skipReason: 'U4'` as scoring 4, and the inpatient chart prints the same codes. | A blood pressure skipped with `U4` scores `0`. Demo data and FHIR fixtures use other codes (`unable`, `procedure`). | Under-scores a child whose blood pressure could not be measured despite concern. Overlaps R53 and option 3 above. The ED scorer handles the reasons explicitly. |
+| B-08 | The inpatient CRT cell colours 3 seconds orange and 4 seconds or more pink. | The scorer gives 2 points for any CRT of 3 seconds or more; CRT never scores 4. A non-integer such as 2.5 s shows orange but scores 0. | The chart shows a 4-point colour for a 2-point observation (H-004). The ED chart colours CRT from its scoring rule. |
+| B-09 | Categorical and PEWS-row cells extend from an observation to the next one, and the window ends at the latest observation. | The latest observation's cell has zero width, so its score and labels overlap the right edge. | The current PEWS is hard to read in the PEWS row; the banner and footer still show it. Affects both charts. |
+
 ## Documentation discrepancies
 
 | ID | Finding |

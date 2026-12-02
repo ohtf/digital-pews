@@ -1,6 +1,6 @@
 # Emergency department PEWS
 
-Status: source intake and preliminary assessment, 10 November 2026; component-separation proposal added 15 November 2026. No ED profile is implemented or clinically approved. The current digital chart remains based on the existing inpatient references. The architecture below is proposed for agreement, not a settled clinical contract.
+Status: source intake and preliminary assessment, 10 November 2026; component-separation proposal added 15 November 2026; provisional development preview added 2 December 2026 (see [below](#provisional-development-preview)). The preview implements the proposal with interim interpretations that await NHS England confirmation. It is not clinically reviewed or approved, and the inpatient chart is unchanged.
 
 ## Authoritative sources and scope
 
@@ -29,7 +29,7 @@ Text was extracted from both pages of all four ED PDFs. Page 1 of the 5-to-12-ye
 5. Implement the bounded ED profile with synthetic demonstration scenarios, visible profile/phase identification and visual comparison against the corresponding NHS chart. Verify skip-line breaks, age transitions and inpatient regression behaviour.
 6. Update requirements traceability and the safety file, particularly H-001 (incorrect score), H-003 (escalation), H-004 (misleading chart), H-006 (missing data) and H-009 (scope misunderstanding). Clinical review and the existing formal release gates remain required.
 
-R53 remains open: the newly published BP derogations are evidence to resolve the ED policy question, not permission to rescale inpatient scores or silently score unavailable BP as normal. No canonical thresholds, colours, scorer behaviour or public API have changed during source intake.
+R53 remains open: the newly published BP derogations are evidence to resolve the ED policy question, not permission to rescale inpatient scores or silently score unavailable BP as normal. No canonical thresholds, colours, scorer behaviour or public API changed during source intake, and the December preview added ED artifacts without changing inpatient thresholds, colours, scoring or the `<npews-chart>` API.
 
 ## Proposed component boundary
 
@@ -84,6 +84,55 @@ Keep demonstration entry points and scenario registries separate, with distinct 
 6. **Review evidence and release deliberately (R65, R52).** Test keyboard/touch access, responsive layouts, skip-line breaks, phase and age transitions, component coexistence, unmistakable identity and fail-closed incomplete states. Update traceability and assess H-001/H-003/H-004/H-006/H-009 for wrong-profile/phase selection and cross-instance leakage. Clinical deployment remains subject to the existing safety gates; implementation or a development prerelease is not clinical approval.
 
 The immediate next slice is the source comparison and agreement on component/neurological scope, not an ED runtime toggle. Access to the draft specification and clinical adjudication of conflicts are external dependencies; the public PDFs and this proposal do not resolve them.
+
+## Provisional development preview
+
+Added 2 December 2026 so the ED chart can be demonstrated and the open questions put to NHS England with working examples (D25). Synthetic data only; not for clinical use.
+
+### What exists
+
+- [`ed-pews-scoring-spec.json`](ed-pews-scoring-spec.json): a separate canonical ED policy, generated into `chart/ed-pews-scoring-config.js` and the [ED reference table](ed-pews-scoring-tables.generated.md). It records the source PDFs and hashes, the two assessment phases, the bands, the triage red boxes, the four blood pressure reasons and every interim choice with its evidence.
+- `chart/ed-pews-scorer.js`: pure ED scoring that never imports the inpatient scorer or configuration.
+- `<ed-pews-chart>` (`chart/ed-pews-chart.js`): the ED element, rendered by the shared engine through `render({ profile })` with the profile in `chart/ed-pews-profile.js`. Its identity strip shows "Emergency Department NPEWS", the current phase and the rule revision.
+- `demo/ed-demo.html`: a separate harness and scenario catalogue (asthma, bronchiolitis on high flow, sepsis, fever, head injury and a re-triage data error), published in its own documentation group.
+
+### Evidence
+
+- The colour immediately above and below every printed axis line on page 1 of all four public ED charts was sampled from a 200 dpi rendering at the label positions reported by `pdftotext -bbox`. Respiratory rate, SpO2, oxygen, heart rate, CRT and ongoing blood pressure match the inpatient bands in both sections. The values are transcribed by hand into [`test/ed-pews/ed-chart-vectors.test.js`](../test/ed-pews/ed-chart-vectors.test.js), independent of the JSON.
+- Each demonstration scenario's results were worked out by hand from the printed bands and are checked by [`test/ed-pews/ed-scenarios.test.js`](../test/ed-pews/ed-scenarios.test.js).
+- Inpatient rendering was compared before and after each engine change on 26 full-page screenshots (every inpatient scenario at three widths, the single chart, the embed example, and time-window, trigger and playback states). No pixels changed.
+
+### Interim interpretations awaiting confirmation
+
+| Area | Preview behaviour | Why |
+| --- | --- | --- |
+| Triage blood pressure | Plotted without bands; not added to the total. A reading inside a printed red box, or a reason recorded with concern, prompts review. | The triage grid prints red boxes but no bands. |
+| 1 to 4 years triage red box | Drawn from 110 mmHg as printed, although the ongoing 4-point band starts at 130. | Transcribed as printed; the mismatch is a question. |
+| Fourth blood pressure reason | "Not attempted (concern)" is recorded as attempted = false, concern = true, scores 4 in ongoing observations and is labelled "No BP", never with an invented code. | The chart prints no code for it. |
+| Incomplete sets | No total until every scored parameter for the phase is present. The points so far are shown as a minimum (for example ≥12) and set a minimum escalation level. | Missing observations can only add points, so the minimum never over-escalates; a silent zero would. |
+| High flow, BiPAP, CPAP | Keep the inpatient score of 4. | The ED legend omits the inpatient "scores the maximum of 4" note; keeping 4 never lowers a score. |
+| Escalation thresholds and specific concerns | Inpatient thresholds (13 or more is Emergency) and inpatient AVPU, pupil and sepsis levels. GCS is displayed but never mapped to a level; AVPU V or less without a GCS prompts one. | NHS England describes consistent scoring and escalation levels; the ED chart prints no escalation table. |
+| Phases | The host states the phase of every set; phases cannot go back from ongoing to triage; observations must be chronological. | The component must not guess which section a set belongs to. |
+| Carer question | Triage accepts Worse, Same or Better; ongoing also accepts Asleep and Unavailable. | The printed response options for each question. |
+
+### Questions for NHS England
+
+The maintainers keep a fuller, clinician-facing list of questions for NHS England (roadmap R69). The public charts alone raise these:
+
+1. Should a triage blood pressure add to the PEWS score, and if so, on the ongoing bands or as red box = 4?
+2. Should the 1 to 4 years triage red box start at 110 or 130 mmHg?
+3. What code should systems use for "Not attempted (concern)"?
+4. What should the chart show when a set is incomplete but the observations recorded already reach a high score?
+5. Should high flow, CPAP and BiPAP still score 4 in the emergency department?
+6. When does a child move from the triage section to the ongoing section, and can they move back?
+7. Should "Asleep" and "Unavailable" be carer-question options at triage?
+8. Is there a GCS that should trigger escalation by itself?
+9. Do the inpatient specific-concern escalation levels apply in the emergency department?
+10. What should digital systems call the chart?
+
+### Not in the preview
+
+Acuity levels, the page-2 neurological chart beyond the GCS total, blood glucose and pain rows, mean blood pressure, ED escalation-response text, ED-to-inpatient transfer and both charts in one document (R70). One chart per document still applies (R68).
 
 ## Documentation
 
