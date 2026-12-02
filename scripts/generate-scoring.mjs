@@ -3,12 +3,17 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 /**
- * Generate runtime artifacts from the canonical NPEWS scoring spec.
+ * Generate runtime artifacts from the canonical scoring specs.
  *
- *   spec/npews-scoring-spec.json   (source of truth)
+ *   spec/npews-scoring-spec.json   (inpatient source of truth)
  *        |
  *        +--> chart/npews-scoring-config.js   (SCORING_BANDS_BY_AGE region)
  *        +--> spec/npews-scoring-tables.generated.md (unified human table)
+ *
+ *   spec/ed-pews-scoring-spec.json (ED source of truth, provisional)
+ *        |
+ *        +--> chart/ed-pews-scoring-config.js (ED_POLICY region)
+ *        +--> spec/ed-pews-scoring-tables.generated.md
  *
  * Usage:
  *   npm run generate:scoring          # write the artifacts
@@ -16,6 +21,7 @@
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
+import { relative } from 'node:path';
 import {
   loadSpec,
   spliceConfig,
@@ -23,46 +29,54 @@ import {
   CONFIG_PATH,
   TABLES_MD_PATH,
 } from './scoring-spec.mjs';
+import {
+  loadEdSpec,
+  spliceEdConfig,
+  renderEdTablesMarkdown,
+  ED_CONFIG_PATH,
+  ED_TABLES_MD_PATH,
+} from './ed-pews-scoring-spec.mjs';
 
 const check = process.argv.includes('--check');
 
-const spec = loadSpec();
-
-const currentConfig = readFileSync(CONFIG_PATH, 'utf8');
-const nextConfig = spliceConfig(currentConfig, spec);
-const nextTables = renderUnifiedMarkdown(spec);
-
-let currentTables = '';
-try {
-  currentTables = readFileSync(TABLES_MD_PATH, 'utf8');
-} catch {
-  currentTables = '';
+function readOrEmpty(path) {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch {
+    return '';
+  }
 }
 
-const configStale = nextConfig !== currentConfig;
-const tablesStale = nextTables !== currentTables;
+const spec = loadSpec();
+const edSpec = loadEdSpec();
+
+const artifacts = [
+  { path: CONFIG_PATH, next: spliceConfig(readFileSync(CONFIG_PATH, 'utf8'), spec) },
+  { path: TABLES_MD_PATH, next: renderUnifiedMarkdown(spec) },
+  { path: ED_CONFIG_PATH, next: spliceEdConfig(readFileSync(ED_CONFIG_PATH, 'utf8'), edSpec) },
+  { path: ED_TABLES_MD_PATH, next: renderEdTablesMarkdown(edSpec) },
+].map((artifact) => ({
+  ...artifact,
+  name: relative(process.cwd(), artifact.path),
+  stale: artifact.next !== readOrEmpty(artifact.path),
+}));
 
 if (check) {
-  if (configStale || tablesStale) {
+  const stale = artifacts.filter((artifact) => artifact.stale);
+  if (stale.length) {
     console.error('Generated scoring artifacts are STALE. Run `npm run generate:scoring`.');
-    if (configStale) console.error(' - chart/npews-scoring-config.js');
-    if (tablesStale) console.error(' - spec/npews-scoring-tables.generated.md');
+    for (const artifact of stale) console.error(` - ${artifact.name}`);
     process.exit(1);
   }
   console.log('Generated scoring artifacts are up to date.');
   process.exit(0);
 }
 
-if (configStale) {
-  writeFileSync(CONFIG_PATH, nextConfig);
-  console.log('Wrote chart/npews-scoring-config.js');
-} else {
-  console.log('chart/npews-scoring-config.js already up to date');
-}
-
-if (tablesStale) {
-  writeFileSync(TABLES_MD_PATH, nextTables);
-  console.log('Wrote spec/npews-scoring-tables.generated.md');
-} else {
-  console.log('spec/npews-scoring-tables.generated.md already up to date');
+for (const artifact of artifacts) {
+  if (artifact.stale) {
+    writeFileSync(artifact.path, artifact.next);
+    console.log(`Wrote ${artifact.name}`);
+  } else {
+    console.log(`${artifact.name} already up to date`);
+  }
 }
