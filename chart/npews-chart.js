@@ -31,6 +31,7 @@
 
 import { mountChartShell } from './chart-shell.js';
 import { render } from './chart.js';
+import { applyLayoutLock, chartConnected, chartDisconnected, ensureStyles, normaliseOptions } from './element-support.js';
 
 /**
  * @typedef {Object} NpewsChartOptions
@@ -40,73 +41,8 @@ import { render } from './chart.js';
  * @property {number} [initialTimeWindow] - Initial visible time window in hours (e.g. `24`, `4`, `1`). Default `24`.
  */
 
-// The chart's stylesheet lives next to this module. Inject it once (resolved
-// relative to this file) so the element is a genuine drop-in: a consumer only has
-// to load npews-chart.js, not remember to link styles.css.
-//
-// CRITICAL: the chart's band and escalation colours are clinically mandated and
-// are read from CSS custom properties at *canvas render time*. If we drew before
-// the stylesheet had loaded, getComputedStyle would return empty and the engine
-// would fall back to non-spec default colours. So ensureStyles() returns a promise
-// that resolves only once the stylesheet has loaded (and fonts have settled), and
-// the element waits on it before rendering. Idempotent - runs once per document.
-let _stylesReady = null;
-
-function linkLoaded(link) {
-  // Already parsed/applied (e.g. a same-origin <link> in <head>)?
-  if (link.sheet) return Promise.resolve();
-  return new Promise((resolve) => {
-    // Resolve on error too, so a blocked/missing sheet never hangs the chart.
-    link.addEventListener('load', resolve, { once: true });
-    link.addEventListener('error', resolve, { once: true });
-  });
-}
-
-function fontsSettled() {
-  if (!(document.fonts && document.fonts.ready)) return Promise.resolve();
-  // Wait for fonts so canvas text metrics are correct, but never block forever.
-  return Promise.race([
-    document.fonts.ready.catch(() => {}),
-    new Promise((resolve) => setTimeout(resolve, 1500)),
-  ]);
-}
-
-function ensureStyles() {
-  if (_stylesReady) return _stylesReady;
-  if (typeof document === 'undefined') {
-    _stylesReady = Promise.resolve();
-    return _stylesReady;
-  }
-
-  // Stylesheet (critical - see note above).
-  let styleLink = document.querySelector('link[data-npews-chart-styles]');
-  if (!styleLink) {
-    styleLink = document.createElement('link');
-    styleLink.rel = 'stylesheet';
-    styleLink.href = new URL('./styles.css', import.meta.url).href;
-    styleLink.setAttribute('data-npews-chart-styles', '');
-    document.head.appendChild(styleLink);
-  }
-
-  // Lato approximates Frutiger (the NHS typeface). Non-critical for colour; if the
-  // request is blocked the chart uses the open Noto Sans / Liberation Sans fallbacks.
-  let fontLink = document.querySelector('link[data-npews-chart-fonts]');
-  if (!fontLink) {
-    fontLink = document.createElement('link');
-    fontLink.rel = 'stylesheet';
-    fontLink.href = 'https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap';
-    fontLink.setAttribute('data-npews-chart-fonts', '');
-    document.head.appendChild(fontLink);
-  }
-
-  _stylesReady = Promise.all([
-    linkLoaded(styleLink),
-    linkLoaded(fontLink).catch(() => {}),
-  ]).then(fontsSettled);
-  return _stylesReady;
-}
-
-let _liveInstances = 0;
+// Stylesheet provisioning, option normalisation and the one-chart guard are
+// shared with <ed-pews-chart> through element-support.js.
 
 class NpewsChartElement extends HTMLElement {
   #data = null;
@@ -145,24 +81,9 @@ class NpewsChartElement extends HTMLElement {
    * @param {NpewsChartOptions|null} value
    */
   set options(value) {
-    const o = value && typeof value === 'object' ? value : {};
-    this.#options = {
-      showDemographics:  o.showDemographics !== false,
-      showValues:        o.showValues !== false,
-      initialLayout:     o.initialLayout || 'auto',
-      initialTimeWindow: Number.isFinite(o.initialTimeWindow) && o.initialTimeWindow > 0
-        ? o.initialTimeWindow
-        : undefined,
-    };
-
+    this.#options = normaliseOptions(value);
     // Apply layout immediately so canvas heights are correct on first render.
-    if (this.#options.initialLayout && this.#options.initialLayout !== 'auto') {
-      document.body.dataset.layout = this.#options.initialLayout;
-      document.body.dataset.lockLayout = '';
-    } else {
-      delete document.body.dataset.lockLayout;
-    }
-
+    applyLayoutLock(this.#options);
     if (this.isConnected) this.#renderNow();
   }
   get options() {
@@ -170,20 +91,12 @@ class NpewsChartElement extends HTMLElement {
   }
 
   connectedCallback() {
-    _liveInstances += 1;
-    if (_liveInstances > 1) {
-      console.warn(
-        '<npews-chart>: more than one instance is on the page. The chart engine ' +
-          'currently uses fixed DOM ids, so only one chart per document is supported ' +
-          'until Shadow DOM isolation lands (Phase 2). Embed additional charts in ' +
-          'separate iframes for now.'
-      );
-    }
+    chartConnected('npews-chart');
     this.#renderNow();
   }
 
   disconnectedCallback() {
-    _liveInstances = Math.max(0, _liveInstances - 1);
+    chartDisconnected();
   }
 
   #renderNow() {

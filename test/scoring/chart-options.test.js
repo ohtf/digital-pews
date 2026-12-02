@@ -4,31 +4,15 @@
 /**
  * R23 - typed presentation options.
  *
- * The options normalisation logic in npews-chart.js is a pure function of
- * its input: defaults are applied, invalid values are rejected, and the
- * output is a plain object with well-typed fields. We test that logic
- * directly rather than instantiating the custom element, which requires
- * a DOM environment the Vitest node config doesn't provide.
+ * The options normalisation shared by <npews-chart> and <ed-pews-chart>
+ * (chart/element-support.js) is a pure function of its input: defaults are
+ * applied, invalid values are rejected, and the output is a plain object with
+ * well-typed fields. It lives in a DOM-free module, so the real function is
+ * tested here rather than a mirror of it.
  */
 
 import { describe, it, expect } from 'vitest';
-
-/**
- * Mirror of the normalisation in npews-chart.js set options(value).
- * If the element's logic changes, this must be kept in sync; the
- * npews-chart.js source is the source of truth.
- */
-function normaliseOptions(value) {
-  const o = value && typeof value === 'object' ? value : {};
-  return {
-    showDemographics:  o.showDemographics !== false,
-    showValues:        o.showValues !== false,
-    initialLayout:     o.initialLayout || 'auto',
-    initialTimeWindow: Number.isFinite(o.initialTimeWindow) && o.initialTimeWindow > 0
-      ? o.initialTimeWindow
-      : undefined,
-  };
-}
+import { normaliseOptions } from '../../chart/element-support.js';
 
 describe('R23 typed presentation options', () => {
   it('applies documented defaults when no options are set', () => {
