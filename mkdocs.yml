@@ -45,6 +45,9 @@ nav:
   - Demonstration:
       - About the demo: demo/index.md
       # SCENARIO_NAV
+  - ED-PEWS preview:
+      - About the ED preview: ed-demo/index.md
+      # ED_SCENARIO_NAV
   - Integration: integration.md
   - Clinical safety: SAFETY.md
   - Changelog: CHANGELOG.md

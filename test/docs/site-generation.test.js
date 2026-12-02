@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { prepareDocs, checkNavigation, isPublicReferenceSource } from '../../s/prepare-docs.mjs';
 import { SCENARIOS } from '../../demo/scenarios.js';
+import { ED_SCENARIOS } from '../../demo/ed-scenarios.js';
 
 const temporary = mkdtempSync(path.join(tmpdir(), 'pews-docs-'));
 const { config, destination } = prepareDocs(path.join(temporary, '.docs-source'));
@@ -35,6 +36,21 @@ describe('documentation staging', () => {
       expect(page).toContain(`src="../_demo/demo.html?embed=1#${scenario.id}"`);
       expect(page).toContain('not approved for clinical use');
       expect(page).toContain('title=');
+    }
+  });
+
+  it('gives every ED scenario its own page in a separate navigation group', () => {
+    const group = config.slice(config.indexOf('- ED-PEWS preview:'));
+    for (const scenario of ED_SCENARIOS) {
+      expect(config.split(`: ed-demo/${scenario.id}.md`)).toHaveLength(2);
+      expect(group).toContain(`: ed-demo/${scenario.id}.md`);
+      const page = readFileSync(path.join(destination, `ed-demo/${scenario.id}.md`), 'utf8');
+      expect(page).toContain(`src="../_demo/ed-demo.html?embed=1#${scenario.id}"`);
+      expect(page).toContain('not approved for clinical use');
+      expect(page).not.toContain('_demo/demo.html');
+    }
+    for (const scenario of SCENARIOS) {
+      expect(group).not.toContain(`demo/${scenario.id}.md`);
     }
   });
 

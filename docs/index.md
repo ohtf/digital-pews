@@ -23,7 +23,7 @@ Choose a [demonstration scenario](demo/index.md) to explore the chart with synth
 
 - [Specification index](../spec/README.md)
 - [NHS source register and local ED charts](../reference-sources/README.md)
-- [ED-PEWS scope, initial findings and implementation gates](../spec/ed-pews.md) - references collected; ED support is not yet implemented
+- [ED-PEWS scope, findings and provisional preview](../spec/ed-pews.md) - development preview only; ED rules await national confirmation and clinical review
 - [Decision log](../spec/decisions.md)
 - [Roadmap](../spec/roadmap.md)
 

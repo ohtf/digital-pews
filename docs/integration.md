@@ -15,9 +15,20 @@ Assign `{ patient, observations }` to the element's `.data` property. Supply raw
 
 **Current limitation:** only one chart per document is supported. The demonstration pages use an iframe to isolate the component's styles, IDs and lifecycle from the documentation shell.
 
+## Emergency department chart (provisional preview)
+
+A separate `<ed-pews-chart>` element renders the provisional Emergency Department profile. It is a development preview: the ED rules await NHS England confirmation and have not been clinically reviewed. Choose the element deliberately; it is never selected by an option, a location or missing data.
+
+```html
+<script type="module" src="./chart/ed-pews-chart.js"></script>
+<ed-pews-chart id="ed-pews"></ed-pews-chart>
+```
+
+Every ED observation needs `phase: 'initial'` (triage, assessment and initial observations) or `phase: 'ongoing'`, in chronological order. Record a reason for not measuring blood pressure as `bloodPressureDerogation: { attempted, concern }`, and a GCS as `gcs: { eye, verbal, motor }`. Room air must be recorded as `oxygenDevice: 'air'`; an absent device counts as a missing observation. See the [ED data contract](../spec/data-model.md#ed-pews-observations) and the [provisional choices](../spec/ed-pews-scoring-tables.generated.md#provisional-choices-awaiting-national-confirmation). Do not place `<ed-pews-chart>` and `<npews-chart>` in the same document.
+
 ## Interoperability and assurance
 
 - [FHIR adapter and conformance](../spec/fhir.md)
 - [Requirements allocation and evidence](../spec/requirements-traceability.md)
-- [ED-PEWS development scope](../spec/ed-pews.md) - not implemented yet
+- [ED-PEWS development scope](../spec/ed-pews.md) - provisional `<ed-pews-chart>` preview; not clinically reviewed
 - [Roadmap](../spec/roadmap.md)

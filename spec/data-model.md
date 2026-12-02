@@ -178,3 +178,26 @@ A skipped vital sets its value to `null` and records a `<field>_skipReason` code
   truth for `pewsTotal` / `escalationLevel`.
 - **`demo-data.js`** — `PATIENT` + `OBSERVATIONS` (raw vitals only) for the standalone chart.
 - **`scenarios.js`** — the demo-harness scenario catalogue.
+
+---
+
+## ED-PEWS observations
+
+Provisional development contract for the separate `<ed-pews-chart>` element (`chart/ed-pews-chart.js`). It reuses the observation fields in section 2, with the differences below. The ED scorer (`chart/ed-pews-scorer.js`) rejects data that breaks them, and the element then shows an error instead of a chart. Interim interpretations are listed in [`ed-pews-scoring-tables.generated.md`](./ed-pews-scoring-tables.generated.md#provisional-choices-awaiting-national-confirmation).
+
+```javascript
+{
+  phase: 'initial' | 'ongoing',  // required: triage, assessment and initial observations, or ongoing observations
+  bloodPressureDerogation?: { attempted: boolean, concern: boolean } | null,  // why BP was not recorded
+  gcs?: { eye: 1-4, verbal: 1-5, motor: 1-6 } | null,  // displayed; never mapped to an escalation level
+  // ...all other fields as in section 2
+}
+```
+
+- `phase` is required, and observations must not go back from `ongoing` to `initial`. Observations must be in chronological order. The component never infers the phase from position, time or location.
+- Missing is not normal. `oxygenDevice: 'air'` records room air; a `null` device, or a level device without `oxygenDelivery`, leaves oxygen missing. No total is produced until every parameter the phase requires is present. The result then carries `pewsTotal: null`, `partialTotal`, `complete: false` and `missingParameters`, and the partial points set a minimum escalation level.
+- Blood pressure: record a systolic value (diastolic optional, never above systolic) or a `bloodPressureDerogation`, not both. The four combinations are NCO (not attempted, no concern, scores 0), U0 (unsuccessful, no concern, 0), U4 (unsuccessful, concern, 4) and not attempted with concern (4, no printed code). Initial-phase blood pressure is plotted but not scored.
+- `carerQuestion` accepts `W`, `S`, `B` or `skip` in the initial phase, plus `A` and `U` in the ongoing phase.
+- Values outside the charted range, CRT in fractions of a second, unknown codes and malformed objects are rejected rather than scored 0.
+
+Each scored ED observation also carries `profile: 'ed-pews'`, `policyRevision`, `ageBand`, `scoreBreakdown`, `bloodPressureScored`, `gcsTotal` and the escalation fields described in section 2.
