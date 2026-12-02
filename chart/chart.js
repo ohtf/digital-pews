@@ -580,7 +580,7 @@ function renderCategoricalRow(canvas, config) {
 
   // Draw cells between consecutive observation columns
   inView.forEach((o, i) => {
-    const cell = getCell(o);
+    const cell = getCell(o, i, inView);
     const x = tsToX(o.timestamp);
     const nextObs = inView[i + 1];
     const xEnd = nextObs ? tsToX(nextObs.timestamp) : W - PAD_RIGHT;

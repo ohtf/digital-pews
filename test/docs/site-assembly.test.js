@@ -23,6 +23,7 @@ function fixture() {
     'demo/index.html': '<h1>Single chart</h1>',
     'demo/demo.html': '<a href="https://ohtf.github.io/digital-pews/">Documentation</a>',
     'demo/demo.js': '// Standalone harness',
+    'demo/ed-demo.html': '<a href="https://ohtf.github.io/digital-pews/">ED documentation</a>',
     'chart/example.html': '<h1>Component example</h1>',
   };
   for (const [file, content] of Object.entries(files)) {
@@ -54,6 +55,7 @@ describe('root documentation site assembly', () => {
     expect(read('single-chart.html')).toContain('Single chart');
     expect(read('demo.html')).toContain('href="./"');
     expect(read('demo.js')).toContain('Standalone harness');
+    expect(read('ed-demo.html')).toContain('href="./"');
     expect(read('chart/example.html')).toContain('Component example');
     expect(read('assets/theme.css')).toContain('Zensical assets');
   });
