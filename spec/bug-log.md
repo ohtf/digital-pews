@@ -39,6 +39,14 @@ Found while building the ED preview. None has been fixed: each changes inpatient
 | B-08 | The inpatient CRT cell colours 3 seconds orange and 4 seconds or more pink. | The scorer gives 2 points for any CRT of 3 seconds or more; CRT never scores 4. A non-integer such as 2.5 s shows orange but scores 0. | The chart shows a 4-point colour for a 2-point observation (H-004). The ED chart colours CRT from its scoring rule. |
 | B-09 | Categorical and PEWS-row cells extend from an observation to the next one, and the window ends at the latest observation. | The latest observation's cell has zero width, so its score and labels overlap the right edge. | The current PEWS is hard to read in the PEWS row; the banner and footer still show it. Affects both charts. |
 
+## Data-replacement finding (2026-12-04)
+
+**B-10 - Previous patient remains visible after clearing or malformed input.** The element's early return for missing patient/non-array observations left an already rendered chart intact. Assigning `.data = null` also retained the old chart. Queued callbacks were guarded only by object identity, so reusing the same data object or reconnecting before stylesheet loading completed could run an obsolete render.
+
+Fixed for `<ed-pews-chart>`: every `.data` assignment removes the previous DOM immediately, null is an explicit clear, malformed envelopes produce the existing error panel/event, and a render revision invalidates superseded callbacks. Regression evidence: [`test/ed-pews/ed-element-lifecycle.test.js`](../test/ed-pews/ed-element-lifecycle.test.js), plus browser checks with synthetic data. No scoring policy changed.
+
+The inpatient element has the analogous early-return and identity-only guards. It is deliberately unchanged in the ED preview branch, which preserves existing inpatient behaviour. Its resolution remains part of lifecycle work under R25-R27 and H-005; the ED fix does not establish lifecycle safety for both components or support for multiple charts per document.
+
 ## Documentation discrepancies
 
 | ID | Finding |

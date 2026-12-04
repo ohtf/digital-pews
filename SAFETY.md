@@ -33,6 +33,7 @@ The component has automated evidence for canonical scoring-configuration freshne
 - Explicit host-supplied Clinical Intuition, Carer Question, and Specific Concern levels participate in escalation, but automatic derivation from raw responses, AVPU, temperature, and sepsis is incomplete.
 - Browser interaction and deterministic Canvas visual-regression tests have not been established.
 - Component lifecycle limitations can leave controls or renderer state unreliable after data reassignment, reconnection, or multiple instances.
+- The ED element now clears previous display data synchronously and invalidates superseded renders, including null/invalid replacements (B-10). The analogous inpatient lifecycle issue remains open; this ED fix is not evidence of complete lifecycle isolation.
 - Missing or malformed required data is not yet covered by a complete validation and failure-presentation contract.
 - The `patient.ageBand` fallback used without DOB is not suitable for assured clinical scoring.
 - The FHIR adapter uses interim repository-local codes where national canonical codes remain unresolved.
@@ -116,6 +117,7 @@ Risk ratings are deliberately not assigned yet. Severity, likelihood, acceptabil
 | SC-012 | Isolate component state and lifecycle so reassignment, reconnection, and multiple instances cannot cross-contaminate | Planned | H-005 | Roadmap R25-R27 |
 | SC-013 | Keep historical playback outside the component and label the demo's simulated current observation explicitly | Implemented, browser evidence incomplete | H-005 | [`demo/demo.js`](demo/demo.js), [`spec/implementation-notes.md`](spec/implementation-notes.md) |
 | SC-014 | Score ED observations only from the separate provisional ED policy: no total for an incomplete set, partial points treated as a minimum, recorded blood pressure reasons scored without inventing codes, and malformed, out-of-order or out-of-range input rejected | Implemented, provisional and clinically unreviewed | H-001, H-003, H-006, H-010 | [`chart/ed-pews-scorer.js`](chart/ed-pews-scorer.js), [`test/ed-pews/ed-chart-vectors.test.js`](test/ed-pews/ed-chart-vectors.test.js), [`test/ed-pews/ed-scorer.test.js`](test/ed-pews/ed-scorer.test.js) |
+| SC-015 | Remove the previous ED chart on data replacement, clear on null, show an error for malformed input envelopes, and prevent pending renders from restoring invalidated data | Implemented for ED only, unreviewed | H-005, H-006, H-010 | [`chart/ed-pews-chart.js`](chart/ed-pews-chart.js), [`test/ed-pews/ed-element-lifecycle.test.js`](test/ed-pews/ed-element-lifecycle.test.js), B-10 in [`spec/bug-log.md`](spec/bug-log.md) |
 
 ## Safety change and release expectations
 
@@ -146,6 +148,7 @@ For each confirmed safety incident or near miss, the maintainers must preserve t
 
 | Date | Reviewer | Scope | Outcome | Follow-up |
 | --- | --- | --- | --- | --- |
+| 2026-12-04 | Agent-prepared, unreviewed | ED input replacement and pending-render review (B-10, SC-015) | ED element clears old DOM on data replacement/null, rejects malformed envelopes, and invalidates superseded render callbacks; no scoring changes | Formal clinical-safety review remains required; inpatient counterpart remains open under H-005/R25-R27 |
 | 2026-12-02 | Agent-prepared, unreviewed | Provisional ED-PEWS development preview (H-010, SC-014) | ED profile built on a separate policy with every interim interpretation recorded; ED bands checked against every printed axis line of the four public ED charts; inpatient rendering compared before and after on 26 full-page screenshots with no pixel changes. No clinical review and no approval claimed | Maintainer and clinical review of the provisional choices; NHS England answers to the open ED questions (roadmap R69) |
 | 2026-08-11 | Clinician maintainer | R10 non-score escalation, including AVPU current-value interpretation | AVPU V/P/U mapping confirmed against the NHS England reference chart; R10 implementation accepted for this development stage | Formal safety assurance and integrated workflow validation remain required before clinical deployment |
 | 2026-08-06 | Unreviewed working draft | Initial component boundary, known limitations, preliminary hazards, controls, and transferred responsibilities | Draft created; no maintainer or clinical safety approval and no residual-risk acceptance claimed | Maintainer review, formal CSO appointment, hazard workshop, risk assessment, and Tier 2 decision required before clinical deployment |

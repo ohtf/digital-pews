@@ -23,6 +23,8 @@
    If the data cannot be scored (missing phase, out-of-order observations,
    malformed or out-of-range values), the element shows an error in place of
    the chart rather than a partial chart or a misleading score.
+   Replacing data clears the previous chart immediately; null explicitly
+   clears it without an error. Pending renders cannot restore cleared data.
    ============================================================ */
 
 import { mountChartShell } from './chart-shell.js';
@@ -69,10 +71,14 @@ function identityStrip() {
 class EdPewsChartElement extends HTMLElement {
   #data = null;
   #options = normaliseOptions(null);
+  #renderRevision = 0;
 
   /** @param {{patient: object, observations: object[]}|null} value */
   set data(value) {
     this.#data = value;
+    // Clear even while detached: no previous patient's display may survive a
+    // data replacement or remain visible while new styles/scoring are pending.
+    this.replaceChildren();
     if (this.isConnected) this.#renderNow();
   }
   get data() {
@@ -95,15 +101,28 @@ class EdPewsChartElement extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this.#renderRevision += 1;
     chartDisconnected();
   }
 
   #renderNow() {
+    const revision = ++this.#renderRevision;
     const data = this.#data;
     const options = this.#options;
-    if (!data || !data.patient || !Array.isArray(data.observations)) return;
+    if (data === null) {
+      this.replaceChildren();
+      return;
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data)
+      || !data.patient || typeof data.patient !== 'object' || Array.isArray(data.patient)
+      || !Array.isArray(data.observations)) {
+      this.#renderError(new TypeError('data must contain a patient object and an observations array, or be null to clear the chart'));
+      return;
+    }
     ensureEdStyles().then(() => {
-      if (!this.isConnected || this.#data !== data || this.#options !== options) return;
+      // Identity checks alone miss clear/reuse of the same data object, or a
+      // disconnect/reconnect while the stylesheet promise is still pending.
+      if (!this.isConnected || this.#renderRevision !== revision || this.#data !== data || this.#options !== options) return;
       mountChartShell(this);
       this.querySelector('.chart-status')?.prepend(identityStrip());
       const patientHeader = this.querySelector('.patient-header');

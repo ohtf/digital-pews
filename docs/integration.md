@@ -26,6 +26,8 @@ A separate `<ed-pews-chart>` element renders the provisional Emergency Departmen
 
 Every ED observation needs `phase: 'initial'` (triage, assessment and initial observations) or `phase: 'ongoing'`, in chronological order. Record a reason for not measuring blood pressure as `bloodPressureDerogation: { attempted, concern }`, and a GCS as `gcs: { eye, verbal, motor }`. Room air must be recorded as `oxygenDevice: 'air'`; an absent device counts as a missing observation. See the [ED data contract](../spec/data-model.md#ed-pews-observations) and the [provisional choices](../spec/ed-pews-scoring-tables.generated.md#provisional-choices-awaiting-national-confirmation). Do not place `<ed-pews-chart>` and `<npews-chart>` in the same document.
 
+Assigning new ED `.data` immediately removes the previous chart while the replacement renders. Assign `.data = null` to clear it without an error. A malformed input envelope (missing or invalid patient/observation collection) replaces the chart with an error and emits `ed-pews-chart-error`; it must never leave the previous patient's score visible. Pending renders are invalidated on replacement or disconnection.
+
 ## Interoperability and assurance
 
 - [FHIR adapter and conformance](../spec/fhir.md)

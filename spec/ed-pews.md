@@ -100,6 +100,7 @@ Added 2 December 2026 so the ED chart can be demonstrated and the open questions
 
 - The colour immediately above and below every printed axis line on page 1 of all four public ED charts was sampled from a 200 dpi rendering at the label positions reported by `pdftotext -bbox`. Respiratory rate, SpO2, oxygen, heart rate, CRT and ongoing blood pressure match the inpatient bands in both sections. The values are transcribed by hand into [`test/ed-pews/ed-chart-vectors.test.js`](../test/ed-pews/ed-chart-vectors.test.js), independent of the JSON.
 - Each demonstration scenario's results were worked out by hand from the printed bands and are checked by [`test/ed-pews/ed-scenarios.test.js`](../test/ed-pews/ed-scenarios.test.js).
+- The ED element's input replacement and pending-render lifecycle are checked by [`test/ed-pews/ed-element-lifecycle.test.js`](../test/ed-pews/ed-element-lifecycle.test.js). New data removes the old chart immediately; null clears without error, malformed envelopes show an error, and a superseded stylesheet callback cannot restore an earlier chart. These tests exercise the real element with DOM/rendering test doubles; browser checks verify the visible result separately.
 - Inpatient rendering was compared before and after each engine change on 26 full-page screenshots (every inpatient scenario at three widths, the single chart, the embed example, and time-window, trigger and playback states). No pixels changed.
 
 ### Interim interpretations awaiting confirmation
