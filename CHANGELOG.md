@@ -4,6 +4,42 @@ Notable development changes, generated with git-cliff from conventional commits.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 All 0.x releases are development prereleases, not clinical deployment approvals.
 
+## [0.2.0] - 2026-12-04
+
+
+### Added
+- reuse pinned OHTF website branding ([f78237f](https://github.com/ohtf/digital-pews/commit/f78237fcb66b5f688307344b192d191ec72595f0))
+- adopt the current OHTF forceps logo ([eed66e2](https://github.com/ohtf/digital-pews/commit/eed66e2b944a0c79d7db6873ccb84127c201ad53))
+- publish the unlisted PCHT2026 draft ([bfad52a](https://github.com/ohtf/digital-pews/commit/bfad52a2f09a26600f6212cd0f237156146b1f2b))
+- add a provisional ED scoring policy and scorer ([6c82ae2](https://github.com/ohtf/digital-pews/commit/6c82ae228142cd7706fdc20990a829eb3784153c))
+- add the &lt;ed-pews-chart&gt; element and ED demonstration ([6fab2f7](https://github.com/ohtf/digital-pews/commit/6fab2f713c843350a6e99b53598220996e8d80d4))
+
+
+### Changed
+- render through an optional clinical profile ([50057f6](https://github.com/ohtf/digital-pews/commit/50057f626a15dc3f19402738f090cc2787d55fe4))
+- share element support between chart elements ([7ea2ff1](https://github.com/ohtf/digital-pews/commit/7ea2ff19975443b48e7c18c409379f1f2e7def25))
+
+
+### Documentation
+- record OHTF management and announcement policy ([51832fe](https://github.com/ohtf/digital-pews/commit/51832fe8a5ab3d7b06e3efbaa8c2909afef1a243))
+- propose separate component and implementation gates ([9aa39e5](https://github.com/ohtf/digital-pews/commit/9aa39e55ecc89a4d12c6e125d767dcf9ff9904a1))
+- add chart preview to the project landing pages ([9da13a8](https://github.com/ohtf/digital-pews/commit/9da13a8279183aca58db65bd3a71d3fabf299521))
+- add OHTF LinkedIn to the site footer ([6cea892](https://github.com/ohtf/digital-pews/commit/6cea892c29a1db0709b1305f50aee9fbc0345994))
+- sync OHTF branding for the Atkinson Hyperlegible typefaces ([74a9931](https://github.com/ohtf/digital-pews/commit/74a9931c5d43355d3d1b5f3b2be281d9e5ba5df1))
+- self-host the OHTF fonts through the theme sync ([9e29779](https://github.com/ohtf/digital-pews/commit/9e29779f16204355d670e93e7bf4e26291661d86))
+- add the ED preview to the documentation site ([438f1e3](https://github.com/ohtf/digital-pews/commit/438f1e36bf9df130527169ab70dd11f2a6670eed))
+- record the provisional preview in the spec, safety file and roadmap ([148475e](https://github.com/ohtf/digital-pews/commit/148475e5f82d1c7264aa71f5becd027662d353e6))
+- remove site-generator aside from integration guide ([0b72191](https://github.com/ohtf/digital-pews/commit/0b72191f79bdf4ef393a2711a2b6f8e95e8c9fdd))
+- distinguish chart display from clinical escalation functions ([947e5eb](https://github.com/ohtf/digital-pews/commit/947e5eb3f574294f59270152b00c1b2518c2cbbf))
+- specify clinician testing workbench and pilot roadmap ([bc4127d](https://github.com/ohtf/digital-pews/commit/bc4127d246fa18c1d255b0c72ba70d2f5c804593))
+- prepare the ED preview for release ([a43f08a](https://github.com/ohtf/digital-pews/commit/a43f08aa64ec510e83b9878423c14c9d609be5e8))
+
+
+### Fixed
+- target the explicit ohtf remote ([dc65ca0](https://github.com/ohtf/digital-pews/commit/dc65ca04e6fbce585ac5bc25d6caeb742d944d78))
+- clear stale charts and invalidate pending renders ([a4ed440](https://github.com/ohtf/digital-pews/commit/a4ed440c3db3c1eb51df11c22c686f9087377a32))
+- keep playback slider stable while dragging ([7503f54](https://github.com/ohtf/digital-pews/commit/7503f543eabc4d635c79d96a9159c08cab6c9750))
+
 ## [0.1.0] - 2026-11-10
 
 

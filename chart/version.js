@@ -10,4 +10,4 @@
  * import or a build step, since chart/ loads as native ES modules only.
  * test/version.test.js fails if the two values drift apart.
  */
-export const CHART_VERSION = '0.1.0';
+export const CHART_VERSION = '0.2.0';
