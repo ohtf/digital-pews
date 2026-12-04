@@ -1,6 +1,6 @@
 # Integrate the chart
 
-Digital PEWS is a framework-neutral `<npews-chart>` Web Component. The runtime uses native HTML, CSS and JavaScript modules, without a build step or runtime framework dependency. Zensical builds this website, not the chart.
+Digital PEWS is a framework-neutral `<npews-chart>` Web Component. The runtime uses native HTML, CSS and JavaScript modules, without a build step or runtime framework dependency.
 
 ## Start with the component contract
 
