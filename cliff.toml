@@ -33,6 +33,7 @@ commit_parsers = [
   { message = '^chore\(release\):', skip = true },
   { message = '^chore\(deps[^)]*\):', skip = true },
   { message = '^ci\(deps\):', skip = true },
+  { message = '^feat\(presentations\): publish the unlisted PCHT2026 draft$', skip = true },
   { message = '^feat', group = "Added" },
   { message = '^fix', group = "Fixed" },
   { message = '^perf', group = "Changed" },

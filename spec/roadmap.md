@@ -42,7 +42,7 @@ Settle what the component calculates, accepts, displays, and deliberately exclud
 
 ### ED-PEWS source intake and development
 
-Added 2026-11-10. See [`ed-pews.md`](ed-pews.md) for preliminary findings and implementation gates. The public default charts retain BP with explicit derogation scoring; this is not simply a row-removal change. No ED runtime support is claimed.
+See [`ed-pews.md`](ed-pews.md) for the provisional ED runtime preview, source findings and remaining implementation gates. The public default charts retain blood pressure with explicit derogation scoring. The preview is not for clinical use.
 
 - [x] **R63 - Preserve the four public ED charts with GCS.** Exact downloaded PDFs, source URLs, publication labels and SHA-256 hashes are recorded in [`../reference-sources/README.md`](../reference-sources/README.md), alongside the unchanged original inpatient references.
 - [ ] **R64 - Reconcile ED requirements with the existing clinical specification.** Obtain the current draft digital specification through authorised SPOT Futures access; compare both phases and all four age bands, numeric thresholds, BP derogations, neurological requirements and escalation. Record unresolved conflicts, review new inpatient references separately and resolve R53 with source-backed policy before implementing changed scoring.
