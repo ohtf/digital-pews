@@ -15,7 +15,7 @@ import { scoreEdObservationsForPatient } from './chart/ed-pews-scorer.js';
 import { ED_ESCALATION_META } from './chart/ed-pews-scoring-config.js';
 import { edPhaseLabel, edScoreText, edStatusLabel } from './chart/ed-pews-presentation.js';
 import { ED_SCENARIOS, edScenarioById } from './ed-scenarios.js';
-import { nearestObservationIndex, observationTimelinePositions } from './playback-math.js';
+import { bindPlaybackSlider } from './playback-slider.js';
 
 const host = document.getElementById('chart-host');
 const list = document.getElementById('scenario-list');
@@ -34,8 +34,6 @@ chartEl.options = {
 };
 
 let selectedScenario = null;
-let playbackIndex = 0;
-let playbackPositions = [];
 
 showDemographics.addEventListener('change', () => {
   chartEl.options = { ...chartEl.options, showDemographics: showDemographics.checked };
@@ -114,24 +112,19 @@ list.addEventListener('keydown', (event) => {
 const playback = document.getElementById('playback');
 const playbackSlider = document.getElementById('playback-slider');
 const playbackReadout = document.getElementById('playback-readout');
+const playbackSelection = bindPlaybackSlider(playbackSlider, renderSelectedScenario);
 
 function renderSelectedScenario() {
   if (!selectedScenario) return;
-  const observations = selectedScenario.observations.slice(0, playbackIndex + 1);
+  const observations = selectedScenario.observations.slice(0, playbackSelection.index + 1);
   chartEl.data = { patient: selectedScenario.patient, observations };
   updatePlayback(observations, selectedScenario.observations.length);
 }
 
 function initPlayback(scenario) {
-  playbackIndex = scenario.observations.length - 1;
-  playbackPositions = observationTimelinePositions(scenario.observations);
-  playback.hidden = false;
-  playbackSlider.min = 0;
-  playbackSlider.max = 1;
-  playbackSlider.step = 'any';
-  playbackSlider.value = playbackPositions[playbackIndex];
-  playbackSlider.disabled = scenario.observations.length === 1;
-  renderSelectedScenario();
+  playbackSelection.reset(scenario.observations);
+  playback.hidden = playbackSelection.index < 0;
+  if (!playback.hidden) renderSelectedScenario();
 }
 
 function updatePlayback(observations, observationCount) {
@@ -139,7 +132,7 @@ function updatePlayback(observations, observationCount) {
   const dateTime = new Date(current.timestamp).toLocaleString('en-GB', {
     day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
   });
-  const position = `Observation ${playbackIndex + 1} of ${observationCount}`;
+  const position = `Observation ${playbackSelection.index + 1} of ${observationCount}`;
   let summary;
   let spoken;
   try {
@@ -157,31 +150,8 @@ function updatePlayback(observations, observationCount) {
     spoken = 'Data error';
   }
   playbackReadout.innerHTML = `${position} &middot; <strong>${dateTime}</strong> &middot; ${summary}`;
-  playbackSlider.value = playbackPositions[playbackIndex];
   playbackSlider.setAttribute('aria-valuetext', `${position}, ${dateTime}, ${spoken}`);
 }
-
-playbackSlider.addEventListener('input', () => {
-  const nearestIndex = nearestObservationIndex(playbackPositions, Number(playbackSlider.value));
-  if (nearestIndex === playbackIndex) {
-    playbackSlider.value = playbackPositions[playbackIndex];
-    return;
-  }
-  playbackIndex = nearestIndex;
-  renderSelectedScenario();
-});
-
-playbackSlider.addEventListener('keydown', (event) => {
-  const direction = ['ArrowLeft', 'ArrowDown'].includes(event.key)
-    ? -1
-    : ['ArrowRight', 'ArrowUp'].includes(event.key) ? 1 : 0;
-  if (direction === 0 && !['Home', 'End'].includes(event.key)) return;
-  event.preventDefault();
-  if (event.key === 'Home') playbackIndex = 0;
-  else if (event.key === 'End') playbackIndex = playbackPositions.length - 1;
-  else playbackIndex = Math.max(0, Math.min(playbackPositions.length - 1, playbackIndex + direction));
-  renderSelectedScenario();
-});
 
 new ResizeObserver(([entry]) => {
   const borderBox = Array.isArray(entry.borderBoxSize) ? entry.borderBoxSize[0] : entry.borderBoxSize;

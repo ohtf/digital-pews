@@ -40,7 +40,7 @@ chart/                                    demo/
   escalation-presentation.js -> chart.js / demo.js
   chart-shell.js          -> npews-chart.js / ed-pews-chart.js
   element-support.js      -> npews-chart.js / ed-pews-chart.js
-                                          playback-math.js -> demo.js / ed-demo.js
+                                          playback-math.js -> playback-slider.js -> demo.js / ed-demo.js
 
   ed-pews-scoring-config.js -> ed-pews-scorer.js -> ed-pews-profile.js -> ed-pews-chart.js  <- ed-demo.js / ed-scenarios.js
   ed-pews-presentation.js   -> ed-pews-profile.js

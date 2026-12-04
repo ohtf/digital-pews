@@ -17,7 +17,7 @@ import { scoreObservationsForPatient } from './chart/npews-scorer.js';
 import { ESCALATION_META } from './chart/npews-scoring-config.js';
 import { escalationStatusLabel } from './chart/escalation-presentation.js';
 import { SCENARIOS, scenarioById } from './scenarios.js';
-import { nearestObservationIndex, observationTimelinePositions } from './playback-math.js';
+import { bindPlaybackSlider } from './playback-slider.js';
 
 const host = document.getElementById('chart-host');
 const list = document.getElementById('scenario-list');
@@ -108,7 +108,8 @@ function observationsWithDemoTriggers(scenario, targetIndex) {
 }
 
 function renderSelectedScenario() {
-  if (!selectedScenario) return;
+  const playbackIndex = playbackSelection.index;
+  if (!selectedScenario || playbackIndex < 0) return;
   const observations = observationsWithDemoTriggers(selectedScenario, playbackIndex);
   const scored = scoreObservationsForPatient(selectedScenario.patient, observations);
   chartEl.data = {
@@ -258,25 +259,12 @@ triggerControls.addEventListener('change', () => {
 const playback = document.getElementById('playback');
 const playbackSlider = document.getElementById('playback-slider');
 const playbackReadout = document.getElementById('playback-readout');
-
-let playbackIndex = 0;
-let playbackPositions = [];
+const playbackSelection = bindPlaybackSlider(playbackSlider, renderSelectedScenario);
 
 function initPlayback(scenario) {
-  if (!scenario || !scenario.observations || scenario.observations.length === 0) {
-    playback.hidden = true;
-    return;
-  }
-
-  playbackIndex = scenario.observations.length - 1;
-  playbackPositions = observationTimelinePositions(scenario.observations);
-  playback.hidden = false;
-  playbackSlider.min = 0;
-  playbackSlider.max = 1;
-  playbackSlider.step = 'any';
-  playbackSlider.value = playbackPositions[playbackIndex];
-  playbackSlider.disabled = scenario.observations.length === 1;
-  renderSelectedScenario();
+  playbackSelection.reset(scenario?.observations ?? []);
+  playback.hidden = playbackSelection.index < 0;
+  if (!playback.hidden) renderSelectedScenario();
 }
 
 function updatePlayback(obs, observationCount) {
@@ -297,7 +285,7 @@ function updatePlayback(obs, observationCount) {
     ? `<span class="esc-badge" style="background:${meta.color};color:${meta.textColor}">${meta.label}</span>`
     : `<span class="esc-badge" style="background:#dee0e2;color:#0b0c0c">${statusLabel}</span>`;
 
-  const position = `Observation ${playbackIndex + 1} of ${observationCount}`;
+  const position = `Observation ${playbackSelection.index + 1} of ${observationCount}`;
   const activeCodes = (obs.escalationReasons || [])
     .filter(reason => reason.code !== 'P')
     .map(reason => reason.code)
@@ -315,34 +303,8 @@ function updatePlayback(obs, observationCount) {
     ...notices,
   ].filter(Boolean);
   playbackReadout.innerHTML = `${position} &middot; <strong>${dateTime}</strong> &middot; PEWS <strong>${pews}</strong> ${badge}${detail.length ? ` &middot; ${detail.join(' &middot; ')}` : ''}`;
-  playbackSlider.value = playbackPositions[playbackIndex];
   playbackSlider.setAttribute('aria-valuetext', `${position}, ${dateTime}, PEWS ${pews}, ${statusLabel}${detail.length ? `, ${detail.join(', ')}` : ''}`);
 }
-
-playbackSlider.addEventListener('input', () => {
-  const nearestIndex = nearestObservationIndex(playbackPositions, Number(playbackSlider.value));
-  if (nearestIndex === playbackIndex) {
-    playbackSlider.value = playbackPositions[playbackIndex];
-    return;
-  }
-  playbackIndex = nearestIndex;
-  renderSelectedScenario();
-});
-
-playbackSlider.addEventListener('keydown', (event) => {
-  const direction = ['ArrowLeft', 'ArrowDown'].includes(event.key)
-    ? -1
-    : ['ArrowRight', 'ArrowUp'].includes(event.key)
-      ? 1
-      : 0;
-  if (direction === 0 && !['Home', 'End'].includes(event.key)) return;
-
-  event.preventDefault();
-  if (event.key === 'Home') playbackIndex = 0;
-  else if (event.key === 'End') playbackIndex = playbackPositions.length - 1;
-  else playbackIndex = Math.max(0, Math.min(playbackPositions.length - 1, playbackIndex + direction));
-  renderSelectedScenario();
-});
 
 new ResizeObserver(([entry]) => {
   const borderBox = Array.isArray(entry.borderBoxSize) ? entry.borderBoxSize[0] : entry.borderBoxSize;

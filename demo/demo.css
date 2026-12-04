@@ -453,7 +453,8 @@ body.demo {
   border-top: 3px solid var(--demo-scrub);
   padding: 0.55rem 1rem 0.65rem;
   display: grid;
-  grid-template-columns: minmax(15rem, auto) minmax(16rem, 1fr);
+  /* The readout changes while scrubbing; its text must not resize the track. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.5rem 1.25rem;
   align-items: center;
 }
@@ -498,6 +499,7 @@ body.demo {
 
 .playback__control {
   justify-content: center;
+  align-self: end;
 }
 
 .playback__slider {
