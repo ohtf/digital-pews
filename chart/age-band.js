@@ -83,11 +83,16 @@ export function completedYears(dob, at) {
 /**
  * Map a completed-years value to an age-band id using the canonical bounds.
  * Returns null if no band matches (e.g. a negative age).
+ *
+ * Every function below accepts an optional bounds table so another clinical
+ * profile (ED-PEWS) can supply its own canonical bounds. The default is the
+ * inpatient NPEWS table, preserving existing behaviour.
  * @param {number} years
+ * @param {Record<string, {minAgeYears:number, maxAgeYears:number|null}>} [bandBounds]
  * @returns {string|null}
  */
-export function ageBandForCompletedYears(years) {
-  for (const [id, bounds] of Object.entries(AGE_BAND_BOUNDS)) {
+export function ageBandForCompletedYears(years, bandBounds = AGE_BAND_BOUNDS) {
+  for (const [id, bounds] of Object.entries(bandBounds)) {
     const okMin = years >= bounds.minAgeYears;
     const okMax = bounds.maxAgeYears === null || years < bounds.maxAgeYears;
     if (okMin && okMax) return id;
@@ -99,10 +104,11 @@ export function ageBandForCompletedYears(years) {
  * The age band that applies to a patient born on `dob` at instant `at`.
  * @param {string|Date} dob
  * @param {string|Date} at
+ * @param {object} [bandBounds]
  * @returns {string|null}
  */
-export function ageBandAt(dob, at) {
-  return ageBandForCompletedYears(completedYears(dob, at));
+export function ageBandAt(dob, at, bandBounds = AGE_BAND_BOUNDS) {
+  return ageBandForCompletedYears(completedYears(dob, at), bandBounds);
 }
 
 /**
@@ -111,11 +117,12 @@ export function ageBandAt(dob, at) {
  * when no date of birth is available.
  * @param {{dob?: string|Date, ageBand?: string}} patient
  * @param {string|Date} at
+ * @param {object} [bandBounds]
  * @returns {string|null}
  */
-export function resolveAgeBand(patient, at) {
+export function resolveAgeBand(patient, at, bandBounds = AGE_BAND_BOUNDS) {
   if (patient && patient.dob) {
-    const band = ageBandAt(patient.dob, at);
+    const band = ageBandAt(patient.dob, at, bandBounds);
     if (band) return band;
   }
   return (patient && patient.ageBand) || null;
@@ -131,22 +138,23 @@ export function resolveAgeBand(patient, at) {
  * @param {string|Date} dob
  * @param {string|Date} startTs
  * @param {string|Date} endTs
+ * @param {object} [bandBounds]
  * @returns {Array<{ ts: Date, fromBand: string|null, toBand: string|null }>}
  */
-export function ageBandBoundariesInRange(dob, startTs, endTs) {
+export function ageBandBoundariesInRange(dob, startTs, endTs, bandBounds = AGE_BAND_BOUNDS) {
   const parts = dobParts(dob);
   const start = toDate(startTs);
   const end = toDate(endTs);
   const out = [];
   // Candidate boundary ages = each band's exclusive upper bound (1, 5, 13, ...).
-  for (const bounds of Object.values(AGE_BAND_BOUNDS)) {
+  for (const bounds of Object.values(bandBounds)) {
     if (bounds.maxAgeYears === null) continue;
     const ts = nthBirthday(parts, bounds.maxAgeYears);
     if (ts > start && ts <= end) {
       out.push({
         ts,
-        fromBand: ageBandForCompletedYears(bounds.maxAgeYears - 1),
-        toBand: ageBandForCompletedYears(bounds.maxAgeYears),
+        fromBand: ageBandForCompletedYears(bounds.maxAgeYears - 1, bandBounds),
+        toBand: ageBandForCompletedYears(bounds.maxAgeYears, bandBounds),
       });
     }
   }
@@ -165,20 +173,21 @@ export function ageBandBoundariesInRange(dob, startTs, endTs) {
  * @param {{dob?: string|Date, ageBand?: string}} patient
  * @param {string|Date} startTs
  * @param {string|Date} endTs
+ * @param {object} [bandBounds]
  * @returns {Array<{ ageBand: string|null, startTs: Date, endTs: Date }>}
  */
-export function ageBandSegments(patient, startTs, endTs) {
+export function ageBandSegments(patient, startTs, endTs, bandBounds = AGE_BAND_BOUNDS) {
   const start = toDate(startTs);
   const end = toDate(endTs);
 
   if (!patient || !patient.dob) {
-    return [{ ageBand: resolveAgeBand(patient, end), startTs: start, endTs: end }];
+    return [{ ageBand: resolveAgeBand(patient, end, bandBounds), startTs: start, endTs: end }];
   }
 
-  const boundaries = ageBandBoundariesInRange(patient.dob, start, end);
+  const boundaries = ageBandBoundariesInRange(patient.dob, start, end, bandBounds);
   // Band at the start of the window; fall back to the band at the end if the
   // window opens before birth (start age < 0).
-  let band = ageBandAt(patient.dob, start) || ageBandAt(patient.dob, end);
+  let band = ageBandAt(patient.dob, start, bandBounds) || ageBandAt(patient.dob, end, bandBounds);
 
   const segments = [];
   let segStart = start;

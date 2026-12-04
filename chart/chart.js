@@ -24,6 +24,23 @@ import { resolveAgeBand, ageBandSegments, completedYears } from './age-band.js';
 import { escalationStatusLabel } from './escalation-presentation.js';
 import { CHART_VERSION } from './version.js';
 
+// ---- Clinical profile ----------------------------------------
+//
+// The engine renders one clinical profile at a time. The inpatient NPEWS
+// profile is the default, so existing hosts are unchanged. Another profile
+// (ED-PEWS, chart/ed-pews-profile.js) supplies its own age bands, scorer,
+// escalation metadata and optional presentation hooks via render({ profile }).
+// An absent hook keeps the inpatient behaviour.
+const INPATIENT_PROFILE = Object.freeze({
+  id: 'npews',
+  ageBands: AGE_BANDS,
+  ageBandBounds: undefined, // age-band.js defaults to the inpatient bounds
+  escalationMeta: ESCALATION_META,
+  scoreObservations: scoreObservationsForPatient,
+});
+
+let _profile = INPATIENT_PROFILE;
+
 // ---- Plot geometry -----------------------------------------
 // Horizontal padding inside every chart canvas. These are deliberately
 // uniform across the numeric rows, the categorical rows, the PEWS row and
@@ -46,6 +63,9 @@ const PAD_RIGHT = 50;
 // contiguous age-band segments (for boundary-crossing backgrounds).
 
 let _patient, _observations, _ageBands, _scored, _segments;
+// Assessment-phase changes (ED-PEWS). Always empty for inpatient observations,
+// which carry no phase.
+let _phaseBoundaries = [];
 
 // Presentation options set by the host through the Web Component's
 // .options property. These are visual controls, not clinical data.
@@ -134,6 +154,7 @@ function drawAgeBandBoundaries(ctx, segs, tsToX, clampX, x0, x1, chartHeight, pa
   ctx.lineWidth = 1;
   ctx.setLineDash([4, 3]);
   for (let i = 1; i < segs.length; i++) {
+    if (segs[i].startKind === 'phase') continue; // drawn by drawPhaseDividers
     const x = clampX(tsToX(segs[i].startTs));
     if (x <= x0 || x >= x1) continue;
     ctx.beginPath();
@@ -142,6 +163,49 @@ function drawAgeBandBoundaries(ctx, segs, tsToX, clampX, x0, x1, chartHeight, pa
     ctx.stroke();
   }
   ctx.restore();
+}
+
+// Solid divider where the assessment phase changes (ED-PEWS triage to ongoing
+// observations), echoing the bar between the two sections of the paper chart.
+// No-op when there are no phase changes.
+function drawPhaseDividers(ctx, tsToX, x0, x1, top, bottom) {
+  if (!_phaseBoundaries.length) return;
+  ctx.save();
+  ctx.strokeStyle = '#0b0c0c';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([]);
+  for (const boundary of _phaseBoundaries) {
+    const x = tsToX(boundary.ts);
+    if (x <= x0 || x >= x1) continue;
+    ctx.beginPath();
+    ctx.moveTo(x, top);
+    ctx.lineTo(x, bottom);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Stroke review boxes (ED-PEWS triage blood pressure red boxes) within each
+// segment's time span. Segments without zones draw nothing.
+function drawSegmentZones(ctx, segs, tsToX, clampX, yMin, yMax, chartHeight, padTop, padBot) {
+  segs.forEach(seg => {
+    if (!seg.zones || !seg.zones.length) return;
+    const x0 = clampX(tsToX(seg.startTs));
+    const x1 = clampX(tsToX(seg.endTs));
+    if (x1 - x0 < 4) return;
+    seg.zones.forEach(zone => {
+      const lo = Math.max(zone.min, yMin);
+      const hi = Math.min(zone.max, yMax);
+      if (lo >= hi) return;
+      const yTop = valueToY(hi, yMin, yMax, chartHeight, padTop, padBot);
+      const yBot = valueToY(lo, yMin, yMax, chartHeight, padTop, padBot);
+      ctx.save();
+      ctx.strokeStyle = zone.color;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x0 + 1, yTop, x1 - x0 - 2, yBot - yTop);
+      ctx.restore();
+    });
+  });
 }
 
 // ---- Grid lines & y-axis labels ----------------------------
@@ -385,6 +449,69 @@ function drawBPPoints(ctx, bpPoints) {
   });
 }
 
+// Systolic arrow alone, for a reading recorded without a diastolic value.
+function drawSystolicArrow(ctx, x, ySys) {
+  ctx.save();
+  ctx.strokeStyle = cssVar('--chart-line') || '#0b0c0c';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(x - 4, ySys - 3);
+  ctx.lineTo(x, ySys);
+  ctx.lineTo(x + 4, ySys - 3);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// A recorded reason for not measuring blood pressure, drawn as a boxed label
+// on a dashed column so it reads as a deliberate entry, not a skipped value.
+function drawDerogationLabel(ctx, x, chartHeight, padTop, padBot, lines) {
+  const yMid = padTop + (chartHeight - padTop - padBot) / 2;
+  ctx.save();
+  ctx.setLineDash([3, 3]);
+  ctx.strokeStyle = '#505a5f';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x, padTop);
+  ctx.lineTo(x, chartHeight - padBot);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = chartFont('10px', 'bold');
+  const width = Math.max(...lines.map(line => ctx.measureText(line.text).width)) + 8;
+  const height = lines.length * 12 + 4;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x - width / 2, yMid - height / 2, width, height);
+  ctx.strokeStyle = '#0b0c0c';
+  ctx.strokeRect(x - width / 2, yMid - height / 2, width, height);
+  lines.forEach((line, i) => {
+    ctx.font = chartFont(i === 0 ? '10px' : '9px', i === 0 ? 'bold' : null);
+    ctx.fillStyle = line.color || '#0b0c0c';
+    ctx.fillText(line.text, x, yMid - height / 2 + 8 + i * 12);
+  });
+  ctx.restore();
+}
+
+// Blood pressure where a reason for not measuring can be recorded (ED-PEWS):
+// systolic alone is allowed, a recorded reason replaces the reading, and a
+// missing reading with no reason is a skip.
+function drawRecordedBloodPressure(ctx, inView, field, derogationLines, yMin, yMax, chartHeight, padTop, padBot, tsToX) {
+  inView.forEach(o => {
+    const x = tsToX(o.timestamp);
+    const sys = o[field];
+    const dia = o.bloodPressureDiastolic;
+    if (sys != null) {
+      const ySys = valueToY(sys, yMin, yMax, chartHeight, padTop, padBot);
+      if (dia != null) drawBPPoints(ctx, [{ x, ySys, yDia: valueToY(dia, yMin, yMax, chartHeight, padTop, padBot) }]);
+      else drawSystolicArrow(ctx, x, ySys);
+      return;
+    }
+    const lines = derogationLines(o);
+    if (lines) drawDerogationLabel(ctx, x, chartHeight, padTop, padBot, lines);
+    else drawSkipMarker(ctx, x, padTop, chartHeight, padBot);
+  });
+}
+
 // ---- Value labels (always visible per U3.5) ----------------
 
 function drawValueLabels(ctx, points, unit) {
@@ -453,7 +580,7 @@ function renderCategoricalRow(canvas, config) {
 
   // Draw cells between consecutive observation columns
   inView.forEach((o, i) => {
-    const cell = getCell(o);
+    const cell = getCell(o, i, inView);
     const x = tsToX(o.timestamp);
     const nextObs = inView[i + 1];
     const xEnd = nextObs ? tsToX(nextObs.timestamp) : W - PAD_RIGHT;
@@ -485,6 +612,8 @@ function renderCategoricalRow(canvas, config) {
     ctx.lineTo(x, H);
     ctx.stroke();
   });
+
+  drawPhaseDividers(ctx, tsToX, PAD_LEFT, W - PAD_RIGHT, 0, H);
 
   // Border around draw area
   ctx.strokeStyle = 'rgba(0,0,0,0.15)';
@@ -580,6 +709,13 @@ function renderChart(canvas, config) {
 
   // Age-band boundary dividers (birthday crossings) — drawn under the data.
   drawAgeBandBoundaries(ctx, segs, tsToX, clampX, PAD_LEFT, W - PAD_RIGHT, H, PAD_TOP, PAD_BOTTOM);
+  drawSegmentZones(ctx, segs, tsToX, clampX, yMin, yMax, H, PAD_TOP, PAD_BOTTOM);
+  drawPhaseDividers(ctx, tsToX, PAD_LEFT, W - PAD_RIGHT, 0, H);
+
+  if (bpMode && config.derogationLines) {
+    drawRecordedBloodPressure(ctx, inView, field, config.derogationLines, yMin, yMax, H, PAD_TOP, PAD_BOTTOM, tsToX);
+    return;
+  }
 
   if (bpMode) {
     // Blood pressure: no horizontal trend lines (U11.7), draw inward arrows
@@ -800,7 +936,7 @@ function spannedAgeBands() {
     if (seg.ageBand && _ageBands[seg.ageBand] && !set.includes(seg.ageBand)) set.push(seg.ageBand);
   }
   if (set.length === 0) {
-    const fallback = resolveAgeBand(_patient, viewState.end);
+    const fallback = resolveAgeBand(_patient, viewState.end, _profile.ageBandBounds);
     set.push(fallback && _ageBands[fallback] ? fallback : '5-12y');
   }
   return set;
@@ -811,7 +947,7 @@ function spannedAgeBands() {
 function currentAgeBand() {
   if (_observations && _observations.length) {
     const latestTs = _observations[_observations.length - 1].timestamp;
-    const band = resolveAgeBand(_patient, latestTs);
+    const band = resolveAgeBand(_patient, latestTs, _profile.ageBandBounds);
     if (band && _ageBands[band]) return band;
   }
   const spanned = spannedAgeBands();
@@ -842,17 +978,67 @@ function rowBandSegments(scoringKey) {
   const segs = (_segments && _segments.length)
     ? _segments
     : [{ ageBand: spannedAgeBands()[0], startTs: new Date(viewState.start), endTs: new Date(viewState.end) }];
-  return segs.map(seg => {
+  return splitAtPhaseBoundaries(segs).map(seg => {
     const ab = (seg.ageBand && _ageBands[seg.ageBand]) ? seg.ageBand : '5-12y';
     const bands = scoringKey ? (_ageBands[ab].scoringBands[scoringKey] || []) : [];
-    return { ageBand: ab, bands, startTs: seg.startTs, endTs: seg.endTs };
+    const out = { ageBand: ab, bands, startTs: seg.startTs, endTs: seg.endTs };
+    if (seg.phase) out.phase = seg.phase;
+    if (seg.startKind) out.startKind = seg.startKind;
+    return out;
   });
+}
+
+// Where the assessment phase changes between consecutive observations.
+function computePhaseBoundaries(scored) {
+  const boundaries = [];
+  for (let i = 1; i < scored.length; i++) {
+    const from = scored[i - 1].phase;
+    const to = scored[i].phase;
+    if (from && to && from !== to) boundaries.push({ ts: parseTs(scored[i].timestamp), from, to });
+  }
+  return boundaries;
+}
+
+// The assessment phase in effect at an instant: that of the latest observation
+// at or before it, or of the first observation for earlier instants.
+function phaseAt(ts) {
+  const phased = (_scored || []).filter(o => o.phase);
+  if (!phased.length) return null;
+  let phase = phased[0].phase;
+  for (const o of phased) {
+    if (parseTs(o.timestamp) > ts) break;
+    phase = o.phase;
+  }
+  return phase;
+}
+
+// Split age-band segments where the assessment phase changes and annotate each
+// piece with its phase. Inpatient observations carry no phase, so their
+// segments are returned unchanged.
+function splitAtPhaseBoundaries(segs) {
+  if (!(_scored || []).some(o => o.phase)) return segs;
+  const pieces = [];
+  segs.forEach(seg => {
+    const start = parseTs(seg.startTs);
+    const end = parseTs(seg.endTs);
+    const cuts = _phaseBoundaries.map(b => b.ts).filter(ts => ts > start && ts < end);
+    let pieceStart = start;
+    let startKind = seg.startKind;
+    [...cuts, end].forEach(cut => {
+      const piece = { ...seg, startTs: new Date(pieceStart), endTs: new Date(cut), phase: phaseAt(pieceStart) };
+      if (startKind) piece.startKind = startKind;
+      pieces.push(piece);
+      pieceStart = cut;
+      startKind = 'phase';
+    });
+  });
+  return pieces;
 }
 
 // Split the current view window into age-band segments from the patient DOB.
 function computeAgeBandView() {
   if (viewState.start == null || viewState.end == null) { _segments = []; return; }
-  _segments = ageBandSegments(_patient, new Date(viewState.start), new Date(viewState.end));
+  _segments = ageBandSegments(_patient, new Date(viewState.start), new Date(viewState.end), _profile.ageBandBounds);
 }
 
 // ---- Chart panel definitions --------------------------------
@@ -885,7 +1071,7 @@ function getChartDefs() {
     { min: temperature.yMin, max: 36,  color: '#1d70b8' },                  // blue - cold
   ];
 
-  return [
+  const defs = [
     // --- Airway and Breathing ---
     numeric('respiratoryRate', 'Respiratory Rate', 'respiratoryRate', 'respiratoryRate', 'respiratoryRate', { section: 'airway' }),
     {
@@ -936,6 +1122,7 @@ function getChartDefs() {
     },
     temperature,
   ];
+  return _profile.adjustChartDefs ? _profile.adjustChartDefs(defs, { getBandColour }) : defs;
 }
 
 // ---- DOM building & wiring ---------------------------------
@@ -999,7 +1186,7 @@ function buildChartGrid(gridEl) {
       currentSection = def.section;
       const span = sectionSpans[def.section];
       const startRow = sectionStartRow[def.section];
-      const meta = SECTION_META[def.section] || {};
+      const meta = (_profile.sectionMeta && _profile.sectionMeta[def.section]) || SECTION_META[def.section] || {};
 
       const sectionCell = document.createElement('div');
       sectionCell.className = 'chart-grid__section';
@@ -1019,7 +1206,7 @@ function buildChartGrid(gridEl) {
     } else {
       label.className = 'chart-grid__label';
       if (isFirst) label.classList.add('chart-grid__label--first');
-      const meta = SIDEBAR_META[def.id] || {};
+      const meta = def.sidebar || SIDEBAR_META[def.id] || {};
       let html = `<span class="chart-grid__label-title">${def.title}</span>`;
       if (meta.unit)        html += `<span class="chart-grid__label-unit">${meta.unit}</span>`;
       if (meta.description) html += `<span class="chart-grid__label-desc">${meta.description}</span>`;
@@ -1123,7 +1310,7 @@ function renderPewsCanvas() {
       .map(escalationReasonText)
       .filter(Boolean);
     const notices = observationNotices(observation);
-    return `${fmtDateTime(observation.timestamp)}: PEWS ${observation.pewsTotal ?? 'unavailable'}${reasons.length ? `; ${reasons.join(', ')}` : ''}${noneDecisions.length ? `; recorded ${noneDecisions.join(', ')}` : ''}${notices.length ? `; ${notices.join(', ')}` : ''}`;
+    return `${fmtDateTime(observation.timestamp)}: PEWS ${pewsAriaText(observation)}${reasons.length ? `; ${reasons.join(', ')}` : ''}${noneDecisions.length ? `; recorded ${noneDecisions.join(', ')}` : ''}${notices.length ? `; ${notices.join(', ')}` : ''}`;
   }).join('. '));
 
   // White background for the draw area
@@ -1158,6 +1345,7 @@ function renderPewsCanvas() {
     // Background fill
     ctx.fillStyle = escColor(level);
     ctx.fillRect(x, 0, colW, H);
+    if (o.complete === false) drawIncompleteHatch(ctx, x, colW, H, level);
 
     const activeTriggerCodes = new Set((o.escalationDecisions || [])
       .filter(decision => decision.level !== 'none')
@@ -1178,9 +1366,10 @@ function renderPewsCanvas() {
     ctx.fillStyle = escTextColor(level);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    if (score != null) {
+    const scoreText = score != null ? String(score) : incompleteScoreText(o);
+    if (scoreText != null) {
       ctx.font = chartFont('16px', 'bold');
-      ctx.fillText(String(score), x + colW / 2, triggerCodes ? H * 0.37 : H / 2);
+      ctx.fillText(scoreText, x + colW / 2, triggerCodes ? H * 0.37 : H / 2);
     }
     if (triggerCodes) {
       ctx.font = chartFont('9px', 'bold');
@@ -1226,10 +1415,45 @@ function renderPewsCanvas() {
     }
   }
 
+  drawPhaseDividers(ctx, ts => PAD_LEFT + ((parseTs(ts) - viewState.start) / range) * drawW, PAD_LEFT, W - PAD_RIGHT, 0, H);
+
   // Border around draw area
   ctx.strokeStyle = 'rgba(0,0,0,0.15)';
   ctx.lineWidth = 0.75;
   ctx.strokeRect(PAD_LEFT, 0.5, drawW, H - 1);
+}
+
+// Text for an observation's PEWS in the row's accessible label. An incomplete
+// ED set reports its lower bound and what is missing, never a bare number.
+function pewsAriaText(o) {
+  if (o.complete === false) {
+    return `incomplete, at least ${o.partialTotal}, missing ${(o.missingParameters || []).join(', ')}`;
+  }
+  return o.pewsTotal ?? 'unavailable';
+}
+
+// Score text for an incomplete ED set: the points so far as a minimum.
+function incompleteScoreText(o) {
+  if (o.complete !== false) return null;
+  return o.partialTotal > 0 ? `\u2265${o.partialTotal}` : '\u2013';
+}
+
+// Diagonal hatching marks an incomplete observation set in the PEWS row, so
+// incompleteness is visible without relying on colour.
+function drawIncompleteHatch(ctx, x, w, h, level) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, 0, w, h);
+  ctx.clip();
+  ctx.strokeStyle = level ? 'rgba(255,255,255,0.5)' : 'rgba(11,12,12,0.2)';
+  ctx.lineWidth = 2;
+  for (let i = -h; i < w + h; i += 8) {
+    ctx.beginPath();
+    ctx.moveTo(x + i, h);
+    ctx.lineTo(x + i + h, 0);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 // ---- Time axis (dedicated row below all chart panels) ------
@@ -1275,6 +1499,8 @@ function renderTimeAxis() {
     const label = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     ctx.fillText(label, x, 8);
   });
+
+  drawPhaseDividers(ctx, ts => PAD_LEFT + ((parseTs(ts) - viewState.start) / range) * drawW, PAD_LEFT, W - PAD_RIGHT, 0, H);
 }
 
 function renderAll() {
@@ -1313,6 +1539,7 @@ function renderAll() {
         isO2Delivery: def.isO2Delivery || false,
         rightLabels:  def.rightLabels || null,
         tempOverlays: def.tempOverlays || null,
+        derogationLines: def.derogationLines || null,
       });
     }
   });
@@ -1340,8 +1567,9 @@ const ESCALATION_CRITERION_LABELS = {
 };
 
 function escalationReasonText(reason) {
-  const label = ESCALATION_CRITERION_LABELS[reason.criterion] || ESCALATION_REASON_LABELS[reason.code];
-  const level = reason.level === 'none' ? 'None' : ESCALATION_META[reason.level]?.label;
+  const label = (_profile.criterionLabels && _profile.criterionLabels[reason.criterion])
+    || ESCALATION_CRITERION_LABELS[reason.criterion] || ESCALATION_REASON_LABELS[reason.code];
+  const level = reason.level === 'none' ? 'None' : _profile.escalationMeta[reason.level]?.label;
   return label && level ? `${label} (${level})` : null;
 }
 
@@ -1354,9 +1582,20 @@ function observationNotices(observation) {
   return [...warnings, ...pending];
 }
 
+// Helpers handed to a profile's presentation hooks.
+function presentationHelpers() {
+  return { escalationReasonText, observationNotices, fmtDateTime, escalationMeta: _profile.escalationMeta };
+}
+
 function renderEscalationBanner() {
   const banner = document.getElementById('escalation-banner');
   if (!banner) return;
+
+  if (_profile.renderBanner) {
+    const scored = _scored || [];
+    _profile.renderBanner(banner, scored.length ? scored[scored.length - 1] : null, presentationHelpers());
+    return;
+  }
 
   // Always use the globally latest observation - the selected time window must
   // not affect PEWS score display.
@@ -1365,7 +1604,7 @@ function renderEscalationBanner() {
 
   const latest = scored[scored.length - 1];
   const level = latest.escalationLevel || 'normal';
-  const meta = ESCALATION_META[latest.escalationLevel];
+  const meta = _profile.escalationMeta[latest.escalationLevel];
   const reasons = (latest.escalationReasons || [])
     .map(escalationReasonText)
     .filter(Boolean);
@@ -1382,7 +1621,7 @@ function renderEscalationBanner() {
   ].filter(Boolean).join(' · ');
   const pending = (latest.pendingEscalationResponses || []).length > 0;
   const hasClinicalWarning = (latest.clinicalWarnings || []).length > 0;
-  const statusLabel = escalationStatusLabel(latest, ESCALATION_META);
+  const statusLabel = escalationStatusLabel(latest, _profile.escalationMeta);
   banner.style.display = 'flex';
   banner.className = `escalation-banner escalation-banner--${level}`;
   banner.innerHTML = `
@@ -1399,11 +1638,17 @@ function renderFooter() {
   const footer = document.getElementById('sticky-footer');
   if (!footer) return;
 
+  if (_profile.renderFooter) {
+    const scored = _scored || [];
+    _profile.renderFooter(footer, scored.length ? scored[scored.length - 1] : null, presentationHelpers());
+    return;
+  }
+
   const scored = _scored || [];
   if (scored.length === 0) { footer.innerHTML = ''; return; }
   const latest = scored[scored.length - 1];
   const level  = latest.escalationLevel;
-  const meta   = level ? ESCALATION_META[level] : null;
+  const meta   = level ? _profile.escalationMeta[level] : null;
   const nonScoreReasons = (latest.escalationReasons || [])
     .filter(reason => reason.code !== 'P')
     .map(escalationReasonText)
@@ -1429,7 +1674,7 @@ function renderFooter() {
 
 // ---- Hover tooltip -----------------------------------------
 
-function attachTooltip(canvasId, field, unit, bpMode, isO2Delivery) {
+function attachTooltip(canvasId, field, unit, bpMode, isO2Delivery, formatLabel) {
   const canvas = document.getElementById(canvasId);
   const tip    = document.getElementById(`tip-${canvasId.replace('canvas-', '')}`);
   if (!canvas || !tip) return;
@@ -1459,7 +1704,9 @@ function attachTooltip(canvasId, field, unit, bpMode, isO2Delivery) {
     if (!nearest || nearestDist > 30) { tip.style.display = 'none'; return; }
 
     let label = '';
-    if (bpMode) {
+    if (formatLabel) {
+      label = formatLabel(nearest);
+    } else if (bpMode) {
       const sys = nearest[field];
       const dia = nearest.bloodPressureDiastolic;
       label = (sys != null && dia != null) ? `${sys}/${dia} mmHg` : 'Skipped';
@@ -1484,7 +1731,7 @@ function attachTooltip(canvasId, field, unit, bpMode, isO2Delivery) {
 
 // ---- Categorical row tooltip --------------------------------
 
-function attachCategoricalTooltip(canvasId, getCell) {
+function attachCategoricalTooltip(canvasId, getCell, formatLabel) {
   const canvas = document.getElementById(canvasId);
   const tip    = document.getElementById(`tip-${canvasId.replace('canvas-', '')}`);
   if (!canvas || !tip) return;
@@ -1517,7 +1764,7 @@ function attachCategoricalTooltip(canvasId, getCell) {
     if (!found) { tip.style.display = 'none'; return; }
 
     const cell = getCell(found);
-    const label = cell ? cell.label : '—';
+    const label = formatLabel ? formatLabel(found) : (cell ? cell.label : '—');
     tip.textContent = `${fmtTime(found.timestamp)}: ${label}`;
     tip.style.display = 'block';
     tip.style.left = `${e.clientX - rect.left + 8}px`;
@@ -1667,7 +1914,7 @@ function renderPatientHeader() {
   }
 
   if (typeof document !== 'undefined' && p.name) {
-    document.title = `NPEWS Chart - ${p.name}`;
+    document.title = `${_profile.documentTitle || 'NPEWS Chart'} - ${p.name}`;
   }
 }
 
@@ -1678,8 +1925,9 @@ function renderChartIdentifier() {
   if (!identifier) return;
 
   const spanned = spannedAgeBands();
-  identifier.textContent = spanned.join(' \u2192 ');
-  identifier.setAttribute('aria-label', `Chart age ${spanned.length === 1 ? 'band' : 'bands'}: ${spanned.join(' to ')}`);
+  const custom = _profile.chartIdentifier ? _profile.chartIdentifier(spanned) : null;
+  identifier.textContent = custom ? custom.text : spanned.join(' \u2192 ');
+  identifier.setAttribute('aria-label', custom ? custom.label : `Chart age ${spanned.length === 1 ? 'band' : 'bands'}: ${spanned.join(' to ')}`);
 }
 
 function renderChartVersion() {
@@ -1705,14 +1953,18 @@ function renderChartVersion() {
  * always computed from the vitals (the algorithm is the single source of truth).
  */
 function init(patient, observations, ageBands, options) {
-  // Props-object form: init({ patient, observations, ageBands, options })
+  let profile;
+  // Props-object form: init({ patient, observations, ageBands, options, profile })
   if (patient && !observations && Array.isArray(patient.observations)) {
-    ({ patient, observations, ageBands, options } = patient);
+    ({ patient, observations, ageBands, options, profile } = patient);
   }
 
+  // Every render resets to the inpatient profile unless the host passes
+  // another, so an earlier ED render can never leak into an inpatient one.
+  _profile      = profile || INPATIENT_PROFILE;
   _patient      = patient      || (typeof window !== 'undefined' ? window.PATIENT : null);
   _observations = observations || (typeof window !== 'undefined' ? window.OBSERVATIONS : null) || [];
-  _ageBands     = ageBands     || AGE_BANDS;
+  _ageBands     = ageBands     || _profile.ageBands;
 
   // Apply presentation options from the host (visual controls only).
   if (options && typeof options === 'object') {
@@ -1729,7 +1981,10 @@ function init(patient, observations, ageBands, options) {
   // Compute the PEWS score, escalation level and applicable age band for every
   // observation from the patient's date of birth — the algorithm is the single
   // source of truth (any pewsTotal / escalationLevel in the input is ignored).
-  _scored = scoreObservationsForPatient(_patient, _observations);
+  _scored = [];
+  _phaseBoundaries = [];
+  _scored = _profile.scoreObservations(_patient, _observations);
+  _phaseBoundaries = computePhaseBoundaries(_scored);
 
   const def = computeDefaultView(_observations);
   viewState.start = def.start;
@@ -1753,9 +2008,9 @@ function init(patient, observations, ageBands, options) {
   // listeners die with the old elements and we simply (re)attach to the new ones.
   getChartDefs().forEach(def => {
     if (def.categorical) {
-      attachCategoricalTooltip(`canvas-${def.id}`, def.getCell);
+      attachCategoricalTooltip(`canvas-${def.id}`, def.getCell, def.tooltipLabel || null);
     } else {
-      attachTooltip(`canvas-${def.id}`, def.field, def.unit, def.bpMode || false, def.isO2Delivery || false);
+      attachTooltip(`canvas-${def.id}`, def.field, def.unit, def.bpMode || false, def.isO2Delivery || false, def.tooltipLabel || null);
     }
   });
 

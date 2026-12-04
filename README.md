@@ -208,7 +208,7 @@ sidebar hot-reloads on save (live-server).
 
 ## Specs and reference materials
 
-Reader-facing documentation starts at [`docs/index.md`](docs/index.md). The [ED-PEWS development scope](spec/ed-pews.md) tracks the newly collected [NHS England ED charts](reference-sources/README.md); ED support is not yet implemented. The existing inpatient reference PDFs remain unchanged.
+Reader-facing documentation starts at [`docs/index.md`](docs/index.md). The [ED-PEWS development scope](spec/ed-pews.md) tracks the newly collected [NHS England ED charts](reference-sources/README.md). A provisional `<ed-pews-chart>` development preview (`demo/ed-demo.html`) implements them with interim choices that await national confirmation; it is not clinically reviewed or approved. The existing inpatient reference PDFs remain unchanged.
 
 Start at [`spec/README.md`](spec/README.md) — the spec index and landing page.
 

@@ -6,6 +6,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, write
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SCENARIOS } from '../demo/scenarios.js';
+import { ED_SCENARIOS } from '../demo/ed-scenarios.js';
 import { stageTheme } from '../theme/ohtf/stage.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -104,9 +105,35 @@ ${scenario.description}
 `);
   }
 
+  // The ED preview has its own harness, scenario catalogue and navigation group,
+  // so ED and inpatient demonstrations are never mixed in one frame or list.
+  mkdirSync(path.join(destination, 'ed-demo'), { recursive: true });
+  for (const scenario of ED_SCENARIOS) {
+    if (!/^[a-z0-9-]+$/.test(scenario.id)) throw new Error(`Unsafe scenario id: ${scenario.id}`);
+    const standalone = `../_demo/ed-demo.html#${scenario.id}`;
+    writeFileSync(path.join(destination, `ed-demo/${scenario.id}.md`), `---
+hide:
+  - toc
+edit_uri: demo/ed-scenarios.js
+---
+
+# ${scenario.title}
+
+${scenario.description}
+
+**Synthetic data. Provisional ED-PEWS development preview - not approved for clinical use.**
+
+<a href="${standalone}" target="_blank" rel="noopener">Open standalone ED demo</a>
+ · [View scenario source](https://github.com/ohtf/digital-pews/blob/main/demo/ed-scenarios.js)
+
+<iframe class="pews-demo" title="${html(scenario.title)} - synthetic ED-PEWS demonstration" src="../_demo/ed-demo.html?embed=1#${scenario.id}" loading="lazy"></iframe>
+`);
+  }
+
   const specFiles = readdirSync(path.join(ROOT, 'spec')).filter(file => file.endsWith('.md') && file !== 'README.md').sort();
   let config = readFileSync(path.join(ROOT, 'mkdocs.yml'), 'utf8');
   config = config.replace('      # SCENARIO_NAV', SCENARIOS.map(s => `      - ${JSON.stringify(s.title)}: demo/${s.id}.md`).join('\n'));
+  config = config.replace('      # ED_SCENARIO_NAV', ED_SCENARIOS.map(s => `      - ${JSON.stringify(s.title)}: ed-demo/${s.id}.md`).join('\n'));
   config = config.replace('      # SPEC_NAV', specFiles.map(file => {
     const heading = readFileSync(path.join(ROOT, 'spec', file), 'utf8').match(/^# (.+)$/m)?.[1] || file;
     return `      - ${JSON.stringify(heading)}: spec/${file}`;
@@ -136,5 +163,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const { config, destination } = prepareDocs();
   checkNavigation(config, destination);
   writeFileSync(path.join(ROOT, '.docs-config.yml'), config);
-  console.log(`Prepared documentation and ${SCENARIOS.length} scenario pages.`);
+  console.log(`Prepared documentation, ${SCENARIOS.length} scenario pages and ${ED_SCENARIOS.length} ED preview pages.`);
 }

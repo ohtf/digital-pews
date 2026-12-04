@@ -27,7 +27,8 @@ When a major project announcement is warranted, ensure it is also published on *
 - **ES modules** - the `chart/` component loads as native ES modules (no bundler, no build step).
 - **Docker Compose** - local dev (`s/up` / `s/up demo`).
 - Repo layout: `chart/` = reusable component source, `demo/` = demonstration harness, `spec/` = specification and decisions, `reference-sources/` = authoritative NHS source material.
-- Demo app: http://localhost:8000 (`/demo.html` = scenario harness, `/` = single chart, `/embed-example.html` = minimal `<npews-chart>` drop-in).
+- Demo app: http://localhost:8000 (`/demo.html` = scenario harness, `/` = single chart, `/embed-example.html` = minimal `<npews-chart>` drop-in, `/ed-demo.html` = provisional ED-PEWS preview).
+- **ED-PEWS preview** - a separate `<ed-pews-chart>` element (`chart/ed-pews-chart.js`) renders the provisional Emergency Department profile through the same engine. Its rules come from `spec/ed-pews-scoring-spec.json` and await NHS England confirmation; see `spec/ed-pews.md`.
 
 ### Module dependency graph
 
@@ -35,10 +36,15 @@ When a major project announcement is warranted, ensure it is also published on *
 chart/                                    demo/
   npews-scoring-config.js -> chart.js -> npews-chart.js  <- demo.js / scenarios.js
   npews-scorer.js         -> chart.js
-  age-band.js             -> chart.js
+  age-band.js             -> chart.js / ed-pews-scorer.js
   escalation-presentation.js -> chart.js / demo.js
-  chart-shell.js          -> npews-chart.js
-                                          playback-math.js -> demo.js
+  chart-shell.js          -> npews-chart.js / ed-pews-chart.js
+  element-support.js      -> npews-chart.js / ed-pews-chart.js
+                                          playback-math.js -> demo.js / ed-demo.js
+
+  ed-pews-scoring-config.js -> ed-pews-scorer.js -> ed-pews-profile.js -> ed-pews-chart.js  <- ed-demo.js / ed-scenarios.js
+  ed-pews-presentation.js   -> ed-pews-profile.js
+  chart.js (engine, profile passed in by render({ profile })) -> ed-pews-chart.js
 ```
 
 Files load as native ES modules and `import` their own dependencies. A host page just imports `chart/npews-chart.js` (module) and feeds the `<npews-chart>` element its `{ patient, observations }` data.
@@ -52,6 +58,7 @@ Files load as native ES modules and `import` their own dependencies. A host page
 5. **Do not draw a line over a skipped observation** (spec U3.10). A skip must cause a break in the line.
 6. **Respect the ES-module dependency order.** `chart.js` imports its config/scorer/age-band deps; `npews-chart.js` imports `chart-shell.js` + `chart.js`. Hosts render by feeding the `<npews-chart>` element a `{ patient, observations }` object, never by relying on implicit global-script load order.
 7. **Keep the product boundary component-only.** This repository owns NPEWS scoring and observation-chart rendering, not observation entry, EPR records, persistence, audit, operational alerting, reporting, or supplier services. It must not independently claim complete National PEWS compliance. See `spec/product-boundary.md`.
+8. **Keep ED-PEWS a separate, provisional profile.** ED modules never import the inpatient scorer or configuration, and inpatient modules never import ED policy. The ED profile is chosen only by the `<ed-pews-chart>` element, never by an option, location or missing data. Change an interim ED rule only in `spec/ed-pews-scoring-spec.json`, with the evidence recorded. Engine changes must leave inpatient rendering unchanged.
 
 ## Design Tokens
 
@@ -149,6 +156,7 @@ Start at `spec/README.md` - the spec index and landing page.
 
 **Scoring (JSON is the source of truth):**
 - `spec/npews-scoring-spec.json` - canonical numeric scoring spec; generates the runtime config + the reference table (drift-tested).
+- `spec/ed-pews-scoring-spec.json` - separate, provisional ED-PEWS policy; generates `chart/ed-pews-scoring-config.js` and `spec/ed-pews-scoring-tables.generated.md`.
 - `spec/npews-scoring-tables.generated.md` - generated unified reference table (do not hand-edit).
 - `spec/npews-scoring.md` - clinical narrative only.
 

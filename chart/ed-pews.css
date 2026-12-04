@@ -1,0 +1,97 @@
+/* SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+   SPDX-License-Identifier: LGPL-3.0-or-later */
+
+/* ============================================================
+   <ed-pews-chart> additions - ed-pews.css
+   Loaded only by ed-pews-chart.js, after styles.css. Adds the ED identity
+   strip, the incomplete-set banner and the error state. Band (--band-*) and
+   escalation (--esc-*) colours are used, never redefined.
+   ============================================================ */
+
+.ed-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  padding: 0.375rem 1rem;
+  background: var(--section-label-bg);
+  color: var(--surface);
+  font-size: 0.875rem;
+}
+
+.ed-identity__name {
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.ed-identity__phase {
+  font-weight: 700;
+  background: var(--surface);
+  color: var(--text-primary);
+  padding: 0 0.5rem;
+  border-radius: 3px;
+}
+
+.ed-identity__phase:empty {
+  display: none;
+}
+
+.ed-identity__rules {
+  margin-left: auto;
+  font-size: 0.8125rem;
+}
+
+/* An incomplete observation set is hatched, mirroring the PEWS row, so the
+   state is visible without relying on colour. */
+.escalation-banner--incomplete {
+  background-image: repeating-linear-gradient(135deg, transparent 0 12px, rgba(255, 255, 255, 0.2) 12px 16px);
+}
+
+.escalation-banner--incomplete.escalation-banner--normal {
+  background-image: repeating-linear-gradient(135deg, transparent 0 12px, rgba(11, 12, 12, 0.06) 12px 16px);
+}
+
+.ed-chart-error {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem;
+  padding: 1rem 1.25rem;
+  border: 3px solid var(--esc-emergency);
+  border-left-width: 10px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-family: var(--font);
+}
+
+.ed-chart-error strong {
+  font-size: 1.125rem;
+}
+
+@media (max-width: 699px) {
+  .ed-identity__rules {
+    margin-left: 0;
+  }
+}
+
+/* ED status lines carry more detail (missing parameters, prompts), so the
+   reason wraps onto its own line instead of squeezing the action text. */
+ed-pews-chart .escalation-banner {
+  flex-wrap: wrap;
+}
+
+ed-pews-chart .escalation-banner__level,
+ed-pews-chart .escalation-banner__score {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+ed-pews-chart .escalation-banner__action {
+  flex: 1 1 16rem;
+}
+
+ed-pews-chart .escalation-banner__reason {
+  flex: 1 0 100%;
+  margin-left: 0;
+  text-align: left;
+  white-space: normal;
+}

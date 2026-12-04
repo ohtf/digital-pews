@@ -35,7 +35,9 @@ non-negotiable; requirement IDs (`U3.10`, `C3.17`, …) are load-bearing — don
 | Document | What it covers |
 | --- | --- |
 | [`escalation.md`](./escalation.md) | Escalation levels, non-score triggers, "think sepsis", and the ISBAR aide-memoire. |
-| [`ed-pews.md`](./ed-pews.md) | ED source intake, initial differences, unresolved policy and gated implementation plan; not implemented ED support. |
+| [`ed-pews.md`](./ed-pews.md) | ED source intake, findings, component boundary and the provisional development preview; not clinically reviewed. |
+| [`ed-pews-scoring-spec.json`](./ed-pews-scoring-spec.json) | **Canonical, provisional** ED-PEWS policy: phases, bands, triage red boxes, blood pressure reasons and every interim choice. Separate from the inpatient JSON. |
+| [`ed-pews-scoring-tables.generated.md`](./ed-pews-scoring-tables.generated.md) | Human-readable ED reference table. **Generated** from the ED JSON - do not hand-edit. |
 | [`../reference-sources/README.md`](../reference-sources/README.md) | Provenance and hashes for the four public ED PDFs, alongside the unchanged inpatient baseline. |
 | [`data-model.md`](./data-model.md) | The two component inputs — `Patient` and `Observation` (raw vitals) — plus data-entry reference codes. |
 | [`fhir.md`](./fhir.md) | The FHIR adapter contract (as implemented) and the conformance-testing approach. |

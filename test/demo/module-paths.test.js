@@ -9,6 +9,8 @@ const demoFiles = [
   'demo/demo.html',
   'demo/demo.js',
   'demo/embed-example.html',
+  'demo/ed-demo.html',
+  'demo/ed-demo.js',
   'demo/_probe_nhs.html',
   'demo/_probe_rcpch.html',
   'demo/_probe_slate.html',

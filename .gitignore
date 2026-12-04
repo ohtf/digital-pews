@@ -51,5 +51,8 @@ test-output/screenshots/
 # Patient-derived longitudinal data is treated as identifiable; never commit it
 dummy-pews-data/
 
+# Restricted NHS England alpha documents supplied for private review; never commit them
+/reference-sources/ed-pews/
+
 # Local-only private workspace
 /.private

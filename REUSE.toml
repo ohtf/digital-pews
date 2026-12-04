@@ -88,3 +88,10 @@ path = "theme/ohtf/assets/fonts/**"
 precedence = "override"
 SPDX-FileCopyrightText = ["2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)", "2020-2024 The Atkinson Hyperlegible Mono Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next-mono)"]
 SPDX-License-Identifier = "OFL-1.1"
+
+# Provisional ED-PEWS policy and its generated reference table (OHTF work).
+[[annotations]]
+path = ["spec/ed-pews-scoring-spec.json", "spec/ed-pews-scoring-tables.generated.md"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Open Health Technology Foundation contributors"
+SPDX-License-Identifier = "LGPL-3.0-or-later"

@@ -1,0 +1,103 @@
+<!-- SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+SPDX-License-Identifier: LGPL-3.0-or-later -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ED-PEWS Chart - Development Demonstration</title>
+  <link rel="icon" href="assets/ohtf-avatar.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet" data-npews-chart-fonts />
+  <link rel="stylesheet" href="chart/styles.css" data-npews-chart-styles />
+  <link rel="stylesheet" href="chart/ed-pews.css" data-ed-pews-chart-styles />
+  <link rel="stylesheet" href="demo.css" />
+  <!-- Apply before first paint so docs embeds do not flash a duplicate sidebar. -->
+  <script>document.documentElement.classList.toggle('demo-embedded', new URLSearchParams(location.search).get('embed') === '1');</script>
+</head>
+<body class="demo">
+
+  <div class="demo-shell">
+
+    <aside class="demo-sidebar" aria-label="ED-PEWS demonstration scenarios">
+      <div class="demo-sidebar__brand">
+        <img class="demo-sidebar__logo" src="assets/ohtf-avatar.svg" alt="Open Health Technology Foundation" width="64" height="64" />
+        <h1 class="demo-sidebar__title">Digital PEWS</h1>
+        <p class="demo-sidebar__subtitle">
+          Emergency Department NPEWS - development preview
+        </p>
+      </div>
+
+      <h2 class="demo-sidebar__heading">ED example patients</h2>
+      <ul class="scenario-list" id="scenario-list" role="tablist"></ul>
+
+      <p class="demo-sidebar__foot">
+        <a href="demo.html">Inpatient NPEWS demonstration</a><br />
+        <a href="https://ohtf.github.io/digital-pews/" id="docs-link">Documentation and scenario guide</a><br />
+        Scores, completeness and escalation are computed from each patient's
+        date of birth, raw vital signs and the assessment phase of each set.
+      </p>
+    </aside>
+
+    <div class="demo-main" id="chart-host">
+      <div class="demo-triggers" role="note" aria-labelledby="ed-notice-title">
+        <span class="demo-triggers__legend" id="ed-notice-title">Development preview - not for clinical use</span>
+        <p class="demo-triggers__note">
+          Synthetic patients. The ED rules follow the public NHS England ED charts with GCS
+          (November 2026) plus interim choices that await national confirmation, such as
+          not scoring triage blood pressure and giving no total for an incomplete set. See the
+          provisional choices in <code>spec/ed-pews-scoring-spec.json</code>.
+        </p>
+      </div>
+    </div>
+
+    <aside class="demo-controls" id="demo-controls" aria-label="Display controls">
+      <button class="demo-controls__toggle" id="controls-toggle" type="button"
+              aria-expanded="true" aria-controls="controls-body">
+        <span class="demo-controls__toggle-label">Display</span>
+        <span class="demo-controls__toggle-icon" aria-hidden="true">&rsaquo;</span>
+      </button>
+      <div class="demo-controls__body" id="controls-body">
+        <h2 class="demo-controls__heading">Chart content</h2>
+        <label class="demo-display-option">
+          <input type="checkbox" id="show-demographics" checked />
+          <span>Show demographics bar</span>
+        </label>
+        <label class="demo-display-option">
+          <input type="checkbox" id="show-values" checked />
+          <span>Show value labels</span>
+        </label>
+        <h2 class="demo-controls__heading demo-controls__heading--spaced">Initial time window</h2>
+        <select id="initial-time-window" class="demo-display-option">
+          <option value="24">24 hours</option>
+          <option value="12">12 hours</option>
+          <option value="8">8 hours</option>
+          <option value="4" selected>4 hours</option>
+          <option value="2">2 hours</option>
+        </select>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- Observation playback is demo-only. The harness supplies the chart only the
+       selected observation and its history. -->
+  <div class="playback" id="playback" aria-label="Demo playback" hidden>
+    <div class="playback__summary">
+      <strong class="playback__label">Demo playback - simulated current observation</strong>
+      <output class="playback__readout" id="playback-readout" aria-live="polite"></output>
+    </div>
+    <div class="playback__control">
+      <input type="range" class="playback__slider" id="playback-slider"
+             min="0" max="0" value="0" step="1"
+             aria-label="Simulated current observation"
+             aria-describedby="playback-hint" />
+      <span class="playback__hint" id="playback-hint">Drag or use &larr; &rarr; to move one observation at a time</span>
+    </div>
+  </div>
+
+  <script type="module" src="ed-demo.js"></script>
+</body>
+</html>
