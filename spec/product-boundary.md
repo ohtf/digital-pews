@@ -43,6 +43,14 @@ An embedding EPR may provide these capabilities. That does not move them into th
 
 ## Responsibility allocation
 
+### Chart display, clinical interpretation and operational escalation
+
+Keep these responsibilities distinct. Plotting supplied observations is different from calculating a PEWS result or deriving an escalation level, and both are different from ensuring a clinical team receives and acts on an escalation. The current component performs scoring and supported escalation interpretation as well as rendering; the supplier/host owns operational escalation. It is not currently a display-only product.
+
+A genuinely display-only function may be outside medical-device qualification, and current MHRA guidance recognises that easily verified simple scores may be unlikely to qualify. Neither is a blanket exemption for this component. See the [medical-device boundary and working assessment](medical-device-boundary.md) for evidence, qualification caveats and the proposed evaluation of display-only separation. No device/non-device determination or manufacturer-role allocation is implied by this capability matrix.
+
+### Capability allocation
+
 This is a capability-level boundary matrix. The requirement-by-requirement evidence is in [`requirements-traceability.md`](./requirements-traceability.md).
 
 | Capability | Representative requirements | Allocation |
@@ -53,6 +61,7 @@ This is a capability-level boundary matrix. The requirement-by-requirement evide
 | Exact values and clinical measure presentation | `U5-U15`, `C5-C15` | Shared. Component scores and renders supplied values; host captures, validates, identifies, and persists them. |
 | Skipped observations | `U3.9-U3.10`, measure-specific UI requirements, `C3.17-C3.22` | Shared. Component shows skips, reasons supplied to it, and line breaks. Host captures coded/free-text reasons, persists them, applies workflow rules, and reports them. |
 | Non-score triggers and escalation calculation | `U13-U17`, `C13-C17` | Shared. Component may calculate and display the highest indicated level with provenance under R10. Host captures clinician/carer input, permits explicit clinical action, records overrides and responses, and executes escalation workflows. |
+| Operational escalation | `C13-C17` workflow aspects | Host/EPR and deployer. Routing, notification, acknowledgement, review/outcome deadlines, non-response, handover and action records are outside the chart. A displayed result is not a dispatched or completed escalation. |
 | Clinical guidance | `U17.6-U17.9`, `U20.1`, `C20` | Component may present centrally governed guidance associated with its result. Host owns workflow placement, acknowledgement, action, and update governance. |
 | Observation entry and form lifecycle | `U5-U17` input requirements, `C2.1`, `C3.6-C3.11` | Host/EPR. The component has no data-entry or persistence workflow. |
 | Corrections, deletion, provenance, and audit | `C3.10`, `C4`, `C17.7-C17.9` | Host/EPR. The component renders the data and provenance it is supplied but does not author the clinical record. |
@@ -94,6 +103,7 @@ Do not describe this repository by itself as:
 - “A complete SPOT/NPEWS solution.”
 - “National PEWS compliant.”
 - “An EPR-integrated observation and escalation workflow.”
+- “A display-only, non-medical-device chart” as a description of the current scoring and escalation-capable component without a documented regulatory determination.
 
 ## Change control
 

@@ -26,6 +26,12 @@ The authoritative [product and compliance boundary](spec/product-boundary.md) li
 
 This repository does not independently claim complete National PEWS compliance. A deployer must assess the integrated system, transferred controls, local workflow, and residual risks. The public demonstration uses synthetic data and is not a clinical service.
 
+### Medical-device boundary
+
+Chart display, PEWS calculation, patient-specific escalation interpretation and operational escalation must be assessed as distinct functions with explicit interfaces and intended purposes. The current component performs the first three; the supplier/host owns operational notification, acknowledgement, deadlines and action. A display-only function or easily verified simple score may be unlikely to qualify as a device under current MHRA guidance, but there is no blanket paper-tool/calculator exemption and the current public elements are not display-only products.
+
+The [working boundary and assessment record](spec/medical-device-boundary.md) records the guidance accessed on 4 December 2026, the unresolved qualification/manufacturer questions and reassessment triggers. It is not a signed regulatory determination. R52/HS-2 remain open pending a named accountable decision-maker, agreed review date and formal assessment. A non-device conclusion would not remove applicable DCB0129/DCB0160 or clinical hazard-management obligations.
+
 ## Current safety position
 
 The component has automated evidence for canonical scoring-configuration freshness, selected source-derived scoring behaviour, exact calendar age-band transitions, and FHIR score conformance. Important safety evidence remains incomplete:

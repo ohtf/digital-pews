@@ -15,6 +15,14 @@ Assign `{ patient, observations }` to the element's `.data` property. Supply raw
 
 **Current limitation:** only one chart per document is supported. The demonstration pages use an iframe to isolate the component's styles, IDs and lifecycle from the documentation shell.
 
+## Chart display and escalation responsibilities
+
+The component plots observations, calculates PEWS and derives supported escalation levels and prompts. Your host system must implement the operational response: contacting the right team, acknowledging alerts, tracking review and outcome deadlines, handling non-response and handover, and recording clinical action. Showing an escalation on the chart does not send an alert or confirm that a review has happened.
+
+Faithful chart display, simple score calculation, patient-specific escalation interpretation and operational workflow have different regulatory questions. A display-only function may not qualify as a medical device, and easily verified simple scores may be unlikely to qualify under current MHRA guidance. The current elements also perform clinical interpretation; they are not independently usable display-only products. Do not assume that embedding them in an EPR or hiding their escalation presentation removes the need for a medical-device assessment.
+
+See the [medical-device boundary](../spec/medical-device-boundary.md) for the guidance, current functionality and proposed evaluation of display-only separation. Record the intended purpose, product/module boundaries, accountable manufacturer and applicable obligations for your integration. Clinical-safety assurance remains necessary where applicable regardless of the device conclusion.
+
 ## Emergency department chart (provisional preview)
 
 A separate `<ed-pews-chart>` element renders the provisional Emergency Department profile. It is a development preview: the ED rules await NHS England confirmation and have not been clinically reviewed. Choose the element deliberately; it is never selected by an option, a location or missing data.
