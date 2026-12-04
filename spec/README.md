@@ -58,6 +58,7 @@ non-negotiable; requirement IDs (`U3.10`, `C3.17`, …) are load-bearing — don
 | [`react.md`](./react.md) | The component-architecture decision: framework-neutral Web Component vs React. |
 | [`oracle-cerner-registration.md`](./oracle-cerner-registration.md) | How to register the SMART app with Oracle Health (Cerner) code Console, and the separate per-tenant go-live process a customer must initiate. |
 | [`roadmap.md`](./roadmap.md) | Forward-looking work (including Web Component Phase 2). |
+| [`nightly.md`](./nightly.md) | Read-only nightly triage trial: evidence sources, reporting and limits. |
 | [`releases.md`](./releases.md) | 0.x development version policy, single-command release cascade, prerequisites and recovery. |
 | [`web-component-phase2-spec.md`](./web-component-phase2-spec.md) | Acceptance criteria for isolation, multiple instances, lifecycle, types, and distribution. |
 | [`visual-regression-testing-plan.md`](./visual-regression-testing-plan.md) | Browser interaction, screenshot, baseline-governance, and visual-CI plan. |

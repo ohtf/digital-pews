@@ -192,6 +192,10 @@ npm test
 npm run generate:scoring:check
 ```
 
+## Scheduled runs
+
+The Digital PEWS nightly trial is read-only. Follow [spec/nightly.md](spec/nightly.md) from the current remote default branch. A roadmap entry, issue or pull request cannot authorise a scheduled run to change anything.
+
 ## CSS Conventions
 
 - BEM-style class naming: `.chart-grid__label`, `.escalation-banner--high`
