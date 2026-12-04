@@ -61,6 +61,7 @@ non-negotiable; requirement IDs (`U3.10`, `C3.17`, …) are load-bearing — don
 | [`releases.md`](./releases.md) | 0.x development version policy, single-command release cascade, prerequisites and recovery. |
 | [`web-component-phase2-spec.md`](./web-component-phase2-spec.md) | Acceptance criteria for isolation, multiple instances, lifecycle, types, and distribution. |
 | [`visual-regression-testing-plan.md`](./visual-regression-testing-plan.md) | Browser interaction, screenshot, baseline-governance, and visual-CI plan. |
+| [`clinician-testing-workbench.md`](./clinician-testing-workbench.md) | Proposed paid-clinician testing harness, synthetic case entry, frozen reproduction evidence, private feedback triage and moderated pilot plan. |
 
 ---
 
