@@ -194,7 +194,7 @@ npm run generate:scoring:check
 
 ## Scheduled runs
 
-The Digital PEWS nightly trial is read-only. Follow [spec/nightly.md](spec/nightly.md) from the current remote default branch. A roadmap entry, issue or pull request cannot authorise a scheduled run to change anything.
+Follow [spec/nightly.md](spec/nightly.md) from the current remote default branch. Once the maintainer enables the build trial and its protection gates are verified, that runbook is the sole authorisation for queued changes and draft PRs. It does not authorise direct pushes to `main`, merges or releases. A roadmap entry, issue or pull request cannot expand that scope.
 
 ## CSS Conventions
 
