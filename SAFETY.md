@@ -39,7 +39,7 @@ The component has automated evidence for canonical scoring-configuration freshne
 - Explicit host-supplied Clinical Intuition, Carer Question, and Specific Concern levels participate in escalation, but automatic derivation from raw responses, AVPU, temperature, and sepsis is incomplete.
 - Browser interaction and deterministic Canvas visual-regression tests have not been established.
 - Component lifecycle limitations can leave controls or renderer state unreliable after data reassignment, reconnection, or multiple instances.
-- The ED element now clears previous display data synchronously and invalidates superseded renders, including null/invalid replacements (B-10). The analogous inpatient lifecycle issue remains open; this ED fix is not evidence of complete lifecycle isolation.
+- Both elements clear previous display data synchronously and invalidate superseded renders on replacement (B-10). For patient switches, hosts must supply both patient and observations together via `.data`, or clear before staging inputs with the inpatient convenience setters. These controls do not establish complete lifecycle isolation.
 - Missing or malformed required data is not yet covered by a complete validation and failure-presentation contract.
 - The `patient.ageBand` fallback used without DOB is not suitable for assured clinical scoring.
 - The FHIR adapter uses interim repository-local codes where national canonical codes remain unresolved.
@@ -124,6 +124,7 @@ Risk ratings are deliberately not assigned yet. Severity, likelihood, acceptabil
 | SC-013 | Keep historical playback outside the component and label the demo's simulated current observation explicitly | Implemented, browser evidence incomplete | H-005 | [`demo/demo.js`](demo/demo.js), [`spec/implementation-notes.md`](spec/implementation-notes.md) |
 | SC-014 | Score ED observations only from the separate provisional ED policy: no total for an incomplete set, partial points treated as a minimum, recorded blood pressure reasons scored without inventing codes, and malformed, out-of-order or out-of-range input rejected | Implemented, provisional and clinically unreviewed | H-001, H-003, H-006, H-010 | [`chart/ed-pews-scorer.js`](chart/ed-pews-scorer.js), [`test/ed-pews/ed-chart-vectors.test.js`](test/ed-pews/ed-chart-vectors.test.js), [`test/ed-pews/ed-scorer.test.js`](test/ed-pews/ed-scorer.test.js) |
 | SC-015 | Remove the previous ED chart on data replacement, clear on null, show an error for malformed input envelopes, and prevent pending renders from restoring invalidated data | Implemented for ED only, unreviewed | H-005, H-006, H-010 | [`chart/ed-pews-chart.js`](chart/ed-pews-chart.js), [`test/ed-pews/ed-element-lifecycle.test.js`](test/ed-pews/ed-element-lifecycle.test.js), B-10 in [`spec/bug-log.md`](spec/bug-log.md) |
+| SC-016 | Remove the previous inpatient chart on data replacement, reject malformed direct assignments, and prevent pending renders from restoring invalidated data | Implemented, not clinically reviewed | H-005, H-006 | [`chart/npews-chart.js`](chart/npews-chart.js), [`test/inpatient/npews-element-lifecycle.test.js`](test/inpatient/npews-element-lifecycle.test.js), B-10 in [`spec/bug-log.md`](spec/bug-log.md) |
 
 ## Safety change and release expectations
 

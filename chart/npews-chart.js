@@ -19,6 +19,9 @@
    Data is passed as a JS *property* (not an attribute) because it is a rich
    object - `.data = { patient, observations }`, or the `.patient` / `.observations`
    convenience setters. Presentation is configured separately through `.options`.
+   Use `.data` for an atomic patient switch and `.data = null` to clear the chart.
+   The convenience setters merge with existing input, so clear before using
+   them to load a different patient in stages.
    Observations carry raw vitals only; the engine computes the PEWS score, escalation
    level and applicable age band from the patient's DOB.
 
@@ -47,11 +50,12 @@ import { applyLayoutLock, chartConnected, chartDisconnected, ensureStyles, norma
 class NpewsChartElement extends HTMLElement {
   #data = null;
   #options = { showDemographics: true, showValues: true };
+  #renderRevision = 0;
+  #allowPartialData = false;
 
   /** @param {{patient: object, observations: object[]}|null} value */
   set data(value) {
-    this.#data = value;
-    if (this.isConnected) this.#renderNow();
+    this.#replaceData(value);
   }
   get data() {
     return this.#data;
@@ -59,8 +63,7 @@ class NpewsChartElement extends HTMLElement {
 
   /** Convenience setter: `el.patient = {...}` (merges with any observations). */
   set patient(patient) {
-    this.#data = { ...(this.#data || {}), patient };
-    if (this.isConnected) this.#renderNow();
+    this.#replaceData({ ...this.#data, patient }, true);
   }
   get patient() {
     return this.#data ? this.#data.patient ?? null : null;
@@ -68,8 +71,7 @@ class NpewsChartElement extends HTMLElement {
 
   /** Convenience setter: `el.observations = [...]` (merges with any patient). */
   set observations(observations) {
-    this.#data = { ...(this.#data || {}), observations };
-    if (this.isConnected) this.#renderNow();
+    this.#replaceData({ ...this.#data, observations }, true);
   }
   get observations() {
     return this.#data ? this.#data.observations ?? null : null;
@@ -96,27 +98,65 @@ class NpewsChartElement extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this.#renderRevision += 1;
     chartDisconnected();
   }
 
+  #replaceData(value, allowPartialData = false) {
+    this.#data = value;
+    this.#allowPartialData = allowPartialData;
+    // Clear even while detached or waiting for styles (B-10).
+    this.replaceChildren();
+    if (this.isConnected) this.#renderNow();
+  }
+
   #renderNow() {
-    const data = this.#data;
-    const options = this.#options;
-    if (!data || !data.patient || !Array.isArray(data.observations)) {
-      // Not enough to draw yet - wait for `.data` to be set.
+    const revision = ++this.#renderRevision;
+    const { patient, observations } = this.#data ?? {};
+    if (this.#data === null) return;
+
+    const validEnvelope = typeof this.#data === 'object' && !Array.isArray(this.#data);
+    const validPatient = patient != null && typeof patient === 'object' && !Array.isArray(patient);
+    const validObservations = Array.isArray(observations);
+    if (!validEnvelope || !validPatient || !validObservations) {
+      // Only the convenience setters can stage one half of the input. A direct
+      // assignment is a complete envelope or an explicit null clear.
+      if (validEnvelope && this.#allowPartialData
+        && (validPatient || patient == null) && (validObservations || observations == null)) return;
+      this.#renderError(new TypeError('data must contain a patient object and an observations array, or be null to clear the chart'));
       return;
     }
+
+    const options = this.#options;
     // Wait for the stylesheet (and fonts) before drawing so the canvas reads the
     // clinically-mandated band/escalation colours rather than fallback defaults.
     ensureStyles().then(() => {
-      // Bail if we were disconnected or re-fed different data while waiting.
-      if (!this.isConnected || this.#data !== data || this.#options !== options) return;
-      // Fresh shell each time so re-setting data re-mounts cleanly into empty DOM.
-      mountChartShell(this);
-      const patientHeader = this.querySelector('.patient-header');
-      if (patientHeader) patientHeader.hidden = !options.showDemographics;
-      render({ patient: data.patient, observations: data.observations, options: this.#options });
+      if (!this.isConnected || this.#renderRevision !== revision) return;
+      try {
+        mountChartShell(this);
+        const patientHeader = this.querySelector('.patient-header');
+        if (patientHeader) patientHeader.hidden = !options.showDemographics;
+        render({ patient, observations, options });
+      } catch (error) {
+        this.#renderError(error);
+      }
     });
+  }
+
+  #renderError(error) {
+    const panel = document.createElement('div');
+    panel.className = 'npews-chart-error';
+    panel.setAttribute('role', 'alert');
+    const title = document.createElement('strong');
+    title.textContent = 'NPEWS chart cannot display this data.';
+    const message = error?.message || String(error);
+    const details = document.createElement('p');
+    details.textContent = message;
+    const consequence = document.createElement('p');
+    consequence.textContent = 'No PEWS score or escalation level is shown. Correct the observation data and try again.';
+    panel.append(title, details, consequence);
+    this.replaceChildren(panel);
+    this.dispatchEvent(new CustomEvent('npews-chart-error', { detail: { message }, bubbles: true }));
   }
 }
 
