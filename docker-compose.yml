@@ -15,6 +15,8 @@ services:
     volumes:
       - ./demo:/app
       - ./chart:/app/chart
+      - ./theme/ohtf/assets:/app/ohtf:ro
+      - ./theme/ohtf/assets/fonts:/app/assets/fonts:ro
     container_name: digital-pews-demo
     restart: unless-stopped
 

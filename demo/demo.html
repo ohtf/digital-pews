@@ -8,16 +8,9 @@ SPDX-License-Identifier: LGPL-3.0-or-later -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NPEWS Chart - Demonstration</title>
   <link rel="icon" href="assets/ohtf-avatar.svg" type="image/svg+xml" />
-  <!--
-    Lato is used as the closest freely available substitute for Frutiger.
-    Implementers with a Frutiger license can remove this <link> and override
-    the --font CSS variable in their own stylesheet instead:
-      :root { --font: 'Frutiger', 'Frutiger LT Std', Lato, sans-serif; }
-  -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet" data-npews-chart-fonts />
   <link rel="stylesheet" href="chart/styles.css" data-npews-chart-styles />
+  <link rel="stylesheet" href="ohtf/fonts.css" />
+  <link rel="stylesheet" href="ohtf/ohtf.css" />
   <link rel="stylesheet" href="demo.css" />
   <!-- Apply before first paint so docs embeds do not flash a duplicate sidebar. -->
   <script>document.documentElement.classList.toggle('demo-embedded', new URLSearchParams(location.search).get('embed') === '1');</script>
@@ -33,7 +26,7 @@ SPDX-License-Identifier: LGPL-3.0-or-later -->
         <img class="demo-sidebar__logo" src="assets/ohtf-avatar.svg" alt="Open Health Technology Foundation" width="64" height="64" />
         <h1 class="demo-sidebar__title">Digital PEWS</h1>
         <p class="demo-sidebar__subtitle">
-          OHTF continuation of the open-source National PEWS chart
+          Open-source National PEWS chart from OHTF
         </p>
       </div>
 

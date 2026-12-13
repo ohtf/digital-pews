@@ -94,14 +94,15 @@ describe('portable OHTF branding', () => {
     expect(sharedConfiguration(upstream)).toContain('logo: ohtf/ohtf-avatar.svg');
   });
 
-  it('loads branding only in the documentation host, never in chart frames', () => {
+  it('keeps OHTF styling out of the standalone chart and reusable component', () => {
     const config = readFileSync(new URL('../../mkdocs.yml', import.meta.url), 'utf8');
     expect(config).toContain('INHERIT: theme/ohtf/base.yml');
     expect(config).toMatch(/extra_css:\n  - ohtf\/fonts.css\n  - ohtf\/ohtf.css\n  - stylesheets\/extra.css/);
-    for (const file of ['../../demo/demo.html', '../../demo/index.html', '../../chart/styles.css']) {
+    for (const file of ['../../demo/index.html', '../../chart/example.html', '../../chart/styles.css', '../../chart/element-support.js']) {
       const content = readFileSync(new URL(file, import.meta.url), 'utf8');
       expect(content).not.toContain('ohtf.css');
       expect(content).not.toContain('ohtf/fonts.css');
+      expect(content).not.toMatch(/fonts\.(?:googleapis|gstatic)\.com/);
     }
     const css = readFileSync(new URL('../../docs/stylesheets/extra.css', import.meta.url), 'utf8');
     expect(css).toContain('body:has(.pews-demo) .md-grid');

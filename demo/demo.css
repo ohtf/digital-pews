@@ -3,17 +3,25 @@
 
 /* ============================================================
    Demo harness chrome - demo.css
-   Styles ONLY for the demonstration shell (left sidebar + scenario picker).
-   The chart itself is styled entirely by styles.css; nothing here changes the
-   chart's appearance. Everything is scoped under body.demo so it can never leak
-   into a real embedding of the chart component.
+   The OHTF palette and fonts apply to the demonstration shell only. The chart
+   keeps its own CSS tokens, including the clinical band and escalation colours.
    ============================================================ */
 
 body.demo {
+  --demo-brand: var(--ohtf-surgical-green);
+  --demo-brand-hover: var(--ohtf-surgical-green-80);
+  --demo-on-brand: white;
+  --demo-on-brand-muted: var(--ohtf-surgical-green-10);
+  --demo-ink-muted: var(--ohtf-surgical-green-80);
+  --demo-surface: white;
+  --demo-tint: var(--ohtf-surgical-green-10);
+  --demo-divider: var(--ohtf-surgical-green-40);
+  --demo-rule: var(--ohtf-surgical-green-60);
   --demo-sidebar-w: 320px;
   --demo-controls-w: 268px;
   --demo-controls-w-collapsed: 46px;
   --demo-playback-h: 0px;
+  font-family: var(--md-text-font), Arial, sans-serif;
 }
 
 /* Zensical owns scenario navigation in embedded mode. The chart stays isolated
@@ -32,8 +40,8 @@ html.demo-embedded .demo-sidebar { display: none; }
 .demo-sidebar {
   flex: 0 0 var(--demo-sidebar-w);
   width: var(--demo-sidebar-w);
-  background: var(--section-label-bg); /* follows the active chart theme */
-  color: #ffffff;
+  background: var(--demo-brand);
+  color: var(--demo-on-brand);
   position: sticky;
   top: 0;
   align-self: flex-start;
@@ -45,7 +53,7 @@ html.demo-embedded .demo-sidebar { display: none; }
 
 .demo-sidebar__brand {
   padding: 1.25rem 1.25rem 0.75rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom: 1px solid var(--demo-brand-hover);
 }
 
 .demo-sidebar__logo {
@@ -53,44 +61,28 @@ html.demo-embedded .demo-sidebar { display: none; }
   width: 4rem;
   height: 4rem;
   margin-bottom: 0.75rem;
-}
-
-/* White card so the full-colour RCPCH logo reads on any theme background. */
-.demo-logo {
-  background: #ffffff;
-  border-radius: 6px;
-  padding: 0.7rem 0.85rem;
-  margin-bottom: 0.9rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.demo-logo img {
-  display: block;
-  width: 100%;
-  max-width: 220px;
-  height: auto;
+  border: 1px solid var(--demo-divider);
+  border-radius: 50%;
 }
 
 .demo-sidebar__title {
   font-size: 1.25rem;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.2;
   margin: 0;
 }
 
 .demo-sidebar__subtitle {
   font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--demo-on-brand-muted);
   margin: 0.35rem 0 0;
 }
 
 .demo-sidebar__heading {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--demo-on-brand-muted);
   padding: 1rem 1.25rem 0.35rem;
   margin: 0;
 }
@@ -109,28 +101,27 @@ html.demo-embedded .demo-sidebar { display: none; }
   width: 100%;
   text-align: left;
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-left: 4px solid transparent;
+  background: transparent;
+  border: 1px solid var(--demo-brand-hover);
   border-radius: 4px;
   padding: 0.6rem 0.75rem;
-  color: #ffffff;
+  color: var(--demo-on-brand);
   font-family: inherit;
   transition: background 0.12s ease, border-color 0.12s ease;
 }
 
 .scenario:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--demo-brand-hover);
 }
 
 .scenario:focus-visible {
-  outline: 3px solid var(--focus-ring, #ffdd00);
+  outline: 3px solid var(--demo-on-brand);
   outline-offset: 2px;
 }
 
-.scenario--active {
-  background: rgba(255, 255, 255, 0.18);
-  border-left-color: var(--focus-ring, #ffdd00);
+.scenario--active, .scenario--active:hover {
+  background: var(--demo-tint);
+  color: var(--demo-brand);
 }
 
 .scenario__title {
@@ -144,27 +135,29 @@ html.demo-embedded .demo-sidebar { display: none; }
   margin-top: 0.3rem;
   font-size: 0.7rem;
   font-weight: 700;
-  background: var(--param-label-bg); /* follows the active chart theme */
-  color: #ffffff;
+  background: var(--demo-tint);
+  color: var(--demo-brand);
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
 }
+
+.scenario--active .scenario__band { background: var(--ohtf-surgical-green-20); }
 
 .scenario__desc {
   display: block;
   margin-top: 0.4rem;
   font-size: 0.78rem;
   line-height: 1.35;
-  color: rgba(255, 255, 255, 0.85);
+  color: inherit;
 }
 
 .demo-sidebar__foot {
   margin-top: auto;
   padding: 1rem 1.25rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.4;
-  color: rgba(255, 255, 255, 0.7);
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--demo-on-brand-muted);
+  border-top: 1px solid var(--demo-brand-hover);
 }
 
 /* --- Main (chart) region ------------------------------------- */
@@ -175,8 +168,9 @@ html.demo-embedded .demo-sidebar { display: none; }
 
 .demo-triggers {
   border: 0;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
+  border-bottom: 1px solid var(--demo-divider);
+  background: var(--demo-tint);
+  color: var(--demo-brand);
   padding: 0.4rem 1rem 0.5rem;
   display: flex;
   flex-wrap: wrap;
@@ -186,11 +180,11 @@ html.demo-embedded .demo-sidebar { display: none; }
 
 .demo-triggers__legend {
   flex: 1 0 100%;
-  font-size: 0.7rem;
-  font-weight: 900;
+  font-size: 0.75rem;
+  font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--text-secondary);
+  color: var(--demo-brand);
 }
 
 .demo-trigger {
@@ -210,34 +204,39 @@ html.demo-embedded .demo-sidebar { display: none; }
 .demo-trigger input,
 .demo-trigger select {
   font: inherit;
-  accent-color: var(--param-label-bg);
+  accent-color: var(--demo-brand);
 }
 
 .demo-trigger select {
-  border: 1px solid var(--border);
+  border: 1px solid var(--demo-rule);
   border-radius: 3px;
-  background: var(--surface);
-  color: var(--text-primary);
+  background: var(--demo-surface);
+  color: var(--demo-brand);
   padding: 0.15rem 0.25rem;
 }
 
 .demo-trigger :focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 3px solid var(--demo-brand);
   outline-offset: 1px;
 }
 
 .demo-triggers__note {
   flex: 1 0 100%;
-  color: var(--text-secondary);
-  font-size: 0.7rem;
+  color: var(--demo-brand);
+  font-size: 0.75rem;
+}
+
+.demo-triggers code {
+  font-family: var(--md-code-font), monospace;
+  overflow-wrap: anywhere;
 }
 
 /* --- Right controls sidebar (foldable) ----------------------- */
 .demo-controls {
   flex: 0 0 var(--demo-controls-w);
   width: var(--demo-controls-w);
-  background: var(--surface);
-  border-left: 1px solid var(--border);
+  background: var(--demo-surface);
+  border-left: 1px solid var(--demo-divider);
   position: sticky;
   top: 0;
   align-self: flex-start;
@@ -255,9 +254,9 @@ html.demo-embedded .demo-sidebar { display: none; }
   width: 100%;
   height: 46px;
   border: none;
-  border-bottom: 1px solid var(--border);
-  background: var(--section-label-bg);
-  color: #ffffff;
+  border-bottom: 1px solid var(--demo-divider);
+  background: var(--demo-brand);
+  color: var(--demo-on-brand);
   cursor: pointer;
   font-family: inherit;
   font-size: 0.85rem;
@@ -269,7 +268,7 @@ html.demo-embedded .demo-sidebar { display: none; }
 }
 
 .demo-controls__toggle:focus-visible {
-  outline: 3px solid var(--focus-ring, #ffdd00);
+  outline: 3px solid var(--demo-on-brand);
   outline-offset: -3px;
 }
 
@@ -299,10 +298,10 @@ html.demo-embedded .demo-sidebar { display: none; }
 }
 
 .demo-controls__heading {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  color: var(--text-secondary);
+  color: var(--demo-ink-muted);
   margin: 0 0 0.6rem;
 }
 
@@ -314,19 +313,20 @@ html.demo-embedded .demo-sidebar { display: none; }
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  color: var(--text-primary);
+  color: var(--demo-brand);
   cursor: pointer;
+  font-family: inherit;
   font-size: 0.85rem;
   font-weight: 700;
 }
 
 .demo-display-option input {
-  accent-color: var(--param-label-bg);
+  accent-color: var(--demo-brand);
   margin: 0;
 }
 
-.demo-display-option:focus-within {
-  outline: 3px solid var(--focus-ring, #ffdd00);
+.demo-display-option:focus-visible, .demo-display-option:has(:focus-visible) {
+  outline: 3px solid var(--demo-brand);
   outline-offset: 3px;
 }
 
@@ -341,24 +341,24 @@ html.demo-embedded .demo-sidebar { display: none; }
   align-items: center;
   gap: 0.6rem;
   padding: 0.5rem 0.6rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--demo-rule);
   border-radius: 6px;
-  background: var(--page-bg);
+  background: var(--demo-tint);
   cursor: pointer;
   transition: border-color 0.12s ease;
 }
 
 .theme-option:hover {
-  border-color: var(--param-label-bg);
+  border-color: var(--demo-brand);
 }
 
-.theme-option:focus-within {
-  outline: 3px solid var(--focus-ring, #ffdd00);
+.theme-option:has(:focus-visible) {
+  outline: 3px solid var(--demo-brand);
   outline-offset: 1px;
 }
 
 .theme-option input {
-  accent-color: var(--param-label-bg);
+  accent-color: var(--demo-brand);
   margin: 0;
 }
 
@@ -379,14 +379,14 @@ html.demo-embedded .demo-sidebar { display: none; }
 .theme-option__label {
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--demo-brand);
 }
 
 .demo-controls__note {
   margin-top: 0.85rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   line-height: 1.45;
-  color: var(--text-secondary);
+  color: var(--demo-ink-muted);
 }
 
 /* The chart's sticky footer is position:fixed across the viewport; shift it so
@@ -419,7 +419,7 @@ body.demo .main-content {
   }
   .demo-controls {
     border-left: none;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--demo-divider);
     order: 3;
   }
   body.demo .sticky-footer,
@@ -436,10 +436,6 @@ body.demo .main-content {
 }
 
 /* --- Observation playback (demo only) ------------------------- */
-body.demo {
-  --demo-scrub: #00a3e0;
-}
-
 .playback[hidden] { display: none; }
 
 .playback {
@@ -449,8 +445,8 @@ body.demo {
   left: var(--demo-sidebar-w);
   right: var(--demo-controls-w);
   z-index: 201;
-  background: var(--surface);
-  border-top: 3px solid var(--demo-scrub);
+  background: var(--demo-tint);
+  border-top: 1px solid var(--demo-divider);
   padding: 0.55rem 1rem 0.65rem;
   display: grid;
   /* The readout changes while scrubbing; its text must not resize the track. */
@@ -472,20 +468,21 @@ body.demo {
 }
 
 .playback__label {
-  color: var(--text-primary);
+  color: var(--demo-brand);
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 .playback__readout {
-  color: var(--text-secondary);
+  color: var(--demo-brand);
   font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
   line-height: 1.3;
 }
 
 .playback__readout strong {
-  color: var(--text-primary);
+  color: var(--demo-brand);
 }
 
 .playback__readout .esc-badge {
@@ -506,16 +503,16 @@ body.demo {
   width: 100%;
   margin: 0;
   cursor: pointer;
-  accent-color: var(--demo-scrub);
+  accent-color: var(--demo-brand);
   -webkit-appearance: none;
   appearance: none;
   height: 6px;
-  background: var(--border);
+  background: var(--demo-brand-hover);
   border-radius: 3px;
 }
 
 .playback__slider:focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 3px solid var(--demo-brand);
   outline-offset: 3px;
 }
 
@@ -530,8 +527,8 @@ body.demo {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--demo-scrub);
-  border: 2px solid var(--surface);
+  background: var(--demo-brand);
+  border: 2px solid var(--demo-surface);
   box-shadow: 0 0 0 1px rgba(0,0,0,0.2);
   cursor: pointer;
 }
@@ -540,15 +537,15 @@ body.demo {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--demo-scrub);
-  border: 2px solid var(--surface);
+  background: var(--demo-brand);
+  border: 2px solid var(--demo-surface);
   box-shadow: 0 0 0 1px rgba(0,0,0,0.2);
   cursor: pointer;
 }
 
 .playback__hint {
-  color: var(--text-secondary);
-  font-size: 0.7rem;
+  color: var(--demo-brand);
+  font-size: 0.75rem;
   text-align: right;
 }
 

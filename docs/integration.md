@@ -17,6 +17,8 @@ Assign `{ patient, observations }` to the element's `.data` property. Supply raw
 
 **Current limitation:** only one chart per document is supported. The demonstration pages use an iframe to isolate the component's styles, IDs and lifecycle from the documentation shell.
 
+The chart uses local sans-serif fonts independently of the OHTF demo theme. To use your own chart typeface, set `--font` on `:root`; the chart reads it for both labels and canvas text. The component does not fetch webfonts.
+
 ## Chart display and escalation responsibilities
 
 The component plots observations, calculates PEWS and derives supported escalation levels and prompts. Your host system must implement the operational response: contacting the right team, acknowledging alerts, tracking review and outcome deadlines, handling non-response and handover, and recording clinical action. Showing an escalation on the chart does not send an alert or confirm that a review has happened.

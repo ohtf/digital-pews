@@ -12,7 +12,6 @@ const demoFiles = [
   'demo/ed-demo.html',
   'demo/ed-demo.js',
   'demo/_probe_nhs.html',
-  'demo/_probe_rcpch.html',
   'demo/_probe_slate.html',
   'demo/_probe_midnight.html',
 ];

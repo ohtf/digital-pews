@@ -48,11 +48,11 @@
   --focus-ring:     #ffdd00;
 
   /* Typography
-     Default: Lato (close to Frutiger - load via Google Fonts or self-host).
+     Default: local sans-serif fonts. The chart does not download a font.
      Implementers with a Frutiger license can override this single variable:
        :root { --font: 'Frutiger', 'Frutiger LT Std', Lato, sans-serif; }
   */
-  --font: 'Lato', 'Noto Sans', 'Liberation Sans', sans-serif;
+  --font: 'Lato', 'Noto Sans', Arial, 'Liberation Sans', sans-serif;
   --font-mono: 'Noto Sans Mono', 'Liberation Mono', monospace;
 }
 
@@ -64,26 +64,10 @@
    document.documentElement at render time, so the theme class is applied to
    <html>. Default (no class) = the NHS palette defined in :root.
    Adding a theme here must not touch --band-* / --esc-*.                     */
-html.theme-rcpch {
-  --page-bg:        #f3f3f3;   /* RCPCH lightest grey */
-  --surface:        #ffffff;
-  --border:         #d9d9d9;   /* RCPCH light grey */
-  --text-primary:   #191919;   /* RCPCH charcoal dark */
-  --text-secondary: #4d4d4d;   /* RCPCH charcoal */
-  --focus-ring:     #11a7f2;   /* RCPCH bright blue */
-  --section-label-bg:   #0d0d58;   /* RCPCH dark blue */
-  --param-label-bg:     #3366cc;   /* RCPCH strong blue */
-  --param-label-bg-cat: #2b57ad;
-  --chart-line:     #0d0d58;
-  --chart-dot:      #0d0d58;
-  --chart-grid:     #e4e4ef;
-  --chart-bg:       #fbfbfd;
-}
-
 html.theme-slate {
   --page-bg:        #e8eaed;
   --surface:        #ffffff;
-  --border:         #b3b3b3;   /* RCPCH mid grey */
+  --border:         #b3b3b3;
   --text-primary:   #191919;
   --text-secondary: #4d4d4d;
   --focus-ring:     #ffdd00;   /* keep NHS yellow for contrast vs dark chrome */
@@ -102,12 +86,12 @@ html.theme-midnight {
   --border:         #4d4d4d;
   --text-primary:   #f3f3f3;
   --text-secondary: #b3b3b3;
-  --focus-ring:     #11a7f2;
-  --section-label-bg:   #0d0d58;   /* RCPCH dark blue */
-  --param-label-bg:     #12406b;
-  --param-label-bg-cat: #0e3358;
-  --chart-line:     #0d0d58;   /* dark line stays legible on the light chart */
-  --chart-dot:      #0d0d58;
+  --focus-ring:     #ffdd00;
+  --section-label-bg:   #262a2e;
+  --param-label-bg:     #3c4349;
+  --param-label-bg-cat: #30363b;
+  --chart-line:     #191919;
+  --chart-dot:      #191919;
   --chart-grid:     #dee0e2;
   --chart-bg:       #f8f8f8;    /* chart stays light so pastel bands read true */
 }
@@ -125,6 +109,8 @@ body {
 
 a { color: inherit; }
 button { cursor: pointer; font-family: inherit; }
+
+npews-chart, ed-pews-chart { font-family: var(--font); }
 
 /* --- Layout ------------------------------------------------- */
 .app-layout {

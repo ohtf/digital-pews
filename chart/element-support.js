@@ -61,21 +61,7 @@ export function ensureStyles() {
     document.head.appendChild(styleLink);
   }
 
-  // Lato approximates Frutiger (the NHS typeface). Non-critical for colour; if the
-  // request is blocked the chart uses the open Noto Sans / Liberation Sans fallbacks.
-  let fontLink = document.querySelector('link[data-npews-chart-fonts]');
-  if (!fontLink) {
-    fontLink = document.createElement('link');
-    fontLink.rel = 'stylesheet';
-    fontLink.href = 'https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap';
-    fontLink.setAttribute('data-npews-chart-fonts', '');
-    document.head.appendChild(fontLink);
-  }
-
-  _stylesReady = Promise.all([
-    linkLoaded(styleLink),
-    linkLoaded(fontLink).catch(() => {}),
-  ]).then(fontsSettled);
+  _stylesReady = linkLoaded(styleLink).then(fontsSettled);
   return _stylesReady;
 }
 

@@ -29,6 +29,21 @@ describe('documentation staging', () => {
     }
   });
 
+  it('reuses the locally hosted OHTF palette and typefaces in both harness locations', () => {
+    for (const page of ['demo.html', 'ed-demo.html']) {
+      const html = readFileSync(path.join(destination, '_demo', page), 'utf8');
+      expect(html).toContain('href="ohtf/ohtf.css"');
+      expect(html).toContain('href="ohtf/fonts.css"');
+    }
+    for (const file of ['ohtf/ohtf.css', 'ohtf/fonts.css', 'assets/fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next.woff2']) {
+      const embedded = readFileSync(path.join(destination, '_demo', file));
+      const standalone = readFileSync(path.join(destination, file));
+      expect(embedded.equals(standalone)).toBe(true);
+    }
+    expect(existsSync(path.join(destination, 'assets/rcpch-logo.svg'))).toBe(false);
+    expect(existsSync(path.join(destination, '_demo/assets/rcpch-logo.svg'))).toBe(false);
+  });
+
   it('includes every scenario exactly once with an isolated, deep-linked frame', () => {
     for (const scenario of SCENARIOS) {
       expect(config.split(`: demo/${scenario.id}.md`)).toHaveLength(2);

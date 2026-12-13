@@ -126,9 +126,8 @@ function renderSelectedScenario() {
 // [section-label, parameter-label, accent] for the picker preview.
 const THEMES = [
   { id: 'nhs',      label: 'NHS',      cls: '',               swatch: ['#003087', '#005eb8', '#0b0c0c'] },
-  { id: 'rcpch',    label: 'RCPCH',    cls: 'theme-rcpch',    swatch: ['#0d0d58', '#3366cc', '#11a7f2'] },
   { id: 'slate',    label: 'Slate',    cls: 'theme-slate',    swatch: ['#191919', '#4d4d4d', '#b3b3b3'] },
-  { id: 'midnight', label: 'Midnight', cls: 'theme-midnight', swatch: ['#191919', '#0d0d58', '#12406b'] },
+  { id: 'midnight', label: 'Midnight', cls: 'theme-midnight', swatch: ['#191919', '#262a2e', '#3c4349'] },
 ];
 const THEME_CLASSES = THEMES.map((t) => t.cls).filter(Boolean);
 const THEME_KEY = 'npews-demo-theme';

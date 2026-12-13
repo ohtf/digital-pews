@@ -176,11 +176,11 @@ When working on visual fidelity, keep the reference image and the running chart 
 
 ## Fonts
 
-Lato (from Google Fonts) is the default fallback. If you have a Frutiger licence, override the CSS variable in your local stylesheet:
+The demo controls use OHTF's self-hosted Atkinson Hyperlegible Next. The chart uses local sans-serif fonts (Lato, Noto Sans, Arial or Liberation Sans) and makes no font downloads. Hosts can override the chart font in their own stylesheet, for example if they have a Frutiger licence:
 
 ```css
 :root {
-  --font: 'Frutiger', 'Frutiger LT Std', Lato, sans-serif;
+  --font: 'Frutiger', 'Frutiger LT Std', 'Lato', 'Noto Sans', Arial, sans-serif;
 }
 ```
 

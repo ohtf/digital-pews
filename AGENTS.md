@@ -87,10 +87,10 @@ These values are sampled from the web-rendered NHS PDF pending authoritative NHS
 ### Typography
 
 ```css
---font: 'Lato', 'Noto Sans', 'Liberation Sans', sans-serif;
+--font: 'Lato', 'Noto Sans', Arial, 'Liberation Sans', sans-serif;
 ```
 
-Lato approximates Frutiger (the NHS typeface). Implementers with a Frutiger licence override `--font` in a local stylesheet - the canvas `chartFont()` helper reads this at render time automatically.
+The chart uses the first available local sans-serif font. Hosts can override `--font` on `:root`; the canvas `chartFont()` helper reads it at render time. Outside the chart, the demo harness uses the pinned OHTF palette and self-hosted Atkinson Hyperlegible Next and Mono from `theme/ohtf/`.
 
 ## Layout System
 

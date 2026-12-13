@@ -73,7 +73,6 @@ path = [
   "reference-sources/*.pdf",
   "reference-sources/*.xlsx",
   "reference-sources/images/*.png",
-  "demo/assets/rcpch-logo.svg",
   "smart/fhir-sandbox/www/favicon.png",
   "smart/fhir-sandbox/www/*.woff2",
 ]
