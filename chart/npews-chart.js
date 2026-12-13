@@ -47,10 +47,14 @@ import { applyLayoutLock, chartConnected, chartDisconnected, ensureStyles, norma
 class NpewsChartElement extends HTMLElement {
   #data = null;
   #options = { showDemographics: true, showValues: true };
+  #renderRevision = 0;
 
   /** @param {{patient: object, observations: object[]}|null} value */
   set data(value) {
     this.#data = value;
+    // Clear even while detached: no previous patient's display may survive a
+    // data replacement or remain visible while new styles are pending (B-10).
+    this.replaceChildren();
     if (this.isConnected) this.#renderNow();
   }
   get data() {
@@ -59,8 +63,7 @@ class NpewsChartElement extends HTMLElement {
 
   /** Convenience setter: `el.patient = {...}` (merges with any observations). */
   set patient(patient) {
-    this.#data = { ...(this.#data || {}), patient };
-    if (this.isConnected) this.#renderNow();
+    this.data = { ...(this.#data || {}), patient };
   }
   get patient() {
     return this.#data ? this.#data.patient ?? null : null;
@@ -68,8 +71,7 @@ class NpewsChartElement extends HTMLElement {
 
   /** Convenience setter: `el.observations = [...]` (merges with any patient). */
   set observations(observations) {
-    this.#data = { ...(this.#data || {}), observations };
-    if (this.isConnected) this.#renderNow();
+    this.data = { ...(this.#data || {}), observations };
   }
   get observations() {
     return this.#data ? this.#data.observations ?? null : null;
@@ -96,27 +98,57 @@ class NpewsChartElement extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this.#renderRevision += 1;
     chartDisconnected();
   }
 
   #renderNow() {
+    const revision = ++this.#renderRevision;
     const data = this.#data;
     const options = this.#options;
-    if (!data || !data.patient || !Array.isArray(data.observations)) {
-      // Not enough to draw yet - wait for `.data` to be set.
+    // Absent or incomplete data (e.g. only `.patient` set so far): show nothing.
+    if (data === null || data === undefined || (typeof data === 'object' && !Array.isArray(data)
+      && (data.patient == null || data.observations == null))) {
+      this.replaceChildren();
+      return;
+    }
+    if (typeof data !== 'object' || Array.isArray(data)
+      || typeof data.patient !== 'object' || Array.isArray(data.patient)
+      || !Array.isArray(data.observations)) {
+      this.#renderError(new TypeError('data must contain a patient object and an observations array, or be null to clear the chart'));
       return;
     }
     // Wait for the stylesheet (and fonts) before drawing so the canvas reads the
     // clinically-mandated band/escalation colours rather than fallback defaults.
     ensureStyles().then(() => {
-      // Bail if we were disconnected or re-fed different data while waiting.
-      if (!this.isConnected || this.#data !== data || this.#options !== options) return;
+      // Identity checks alone miss clear/reuse of the same data object, or a
+      // disconnect/reconnect while the stylesheet promise is still pending.
+      if (!this.isConnected || this.#renderRevision !== revision || this.#data !== data || this.#options !== options) return;
       // Fresh shell each time so re-setting data re-mounts cleanly into empty DOM.
       mountChartShell(this);
       const patientHeader = this.querySelector('.patient-header');
       if (patientHeader) patientHeader.hidden = !options.showDemographics;
-      render({ patient: data.patient, observations: data.observations, options: this.#options });
+      try {
+        render({ patient: data.patient, observations: data.observations, options });
+      } catch (error) {
+        this.#renderError(error);
+      }
     });
+  }
+
+  #renderError(error) {
+    const panel = document.createElement('div');
+    panel.className = 'npews-chart-error';
+    panel.setAttribute('role', 'alert');
+    const title = document.createElement('strong');
+    title.textContent = 'NPEWS chart cannot display this data. ';
+    const message = document.createElement('span');
+    message.textContent = error && error.message ? error.message : String(error);
+    const consequence = document.createElement('span');
+    consequence.textContent = ' No PEWS score or escalation level is shown. Correct the observation data and try again.';
+    panel.append(title, message, consequence);
+    this.replaceChildren(panel);
+    this.dispatchEvent(new CustomEvent('npews-chart-error', { detail: { message: message.textContent }, bubbles: true }));
   }
 }
 
