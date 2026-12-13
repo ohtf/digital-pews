@@ -72,7 +72,7 @@ Testing in code Console's sandbox requires nothing beyond a CernerCare account. 
 
 Per [`AGENTS.md`](../AGENTS.md)'s "Approval Required" and house-style `security.md`: the CernerCare account and any resulting client ID/secret are project credentials, not personal ones.
 
-- Record **who** holds the CernerCare account and **where** (e.g. a shared RCPCH credential store), not in this repository.
+- Record the CernerCare account owner and approved credential store outside this repository.
 - The sandbox client ID is a public identifier (not a secret) and can be committed once known, similar to how `smart/launch.html` already names `CLIENT_ID` as a constant to replace.
 - If the app is ever registered with **Confidential** privacy (requiring a client secret) for a backend/system-account flow, that secret must never be committed - follow the `.env`/`.env.example` pattern already used for `smart/fhir-sandbox/`.
 

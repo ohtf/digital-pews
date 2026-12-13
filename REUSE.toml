@@ -9,7 +9,7 @@ SPDX-License-Identifier = "CC-BY-SA-4.0"
 [[annotations]]
 path = ["presentations/pcht2026/img/inpatient-chart.png"]
 precedence = "aggregate"
-SPDX-FileCopyrightText = ["2026 The Royal College of Paediatrics and Child Health", "2026 Open Health Technology Foundation contributors"]
+SPDX-FileCopyrightText = "2026 Open Health Technology Foundation contributors"
 SPDX-License-Identifier = "LGPL-3.0-or-later"
 
 [[annotations]]
@@ -25,7 +25,7 @@ SPDX-License-Identifier = "OGL-UK-3.0"
 # Source: demo scenario 5-12y-deterioration, rendered by the project component.
 path = ["docs/img/inpatient-chart.png"]
 precedence = "aggregate"
-SPDX-FileCopyrightText = ["2026 The Royal College of Paediatrics and Child Health", "2026 Open Health Technology Foundation contributors"]
+SPDX-FileCopyrightText = "2026 Open Health Technology Foundation contributors"
 SPDX-License-Identifier = "LGPL-3.0-or-later"
 
 [[annotations]]
@@ -43,7 +43,7 @@ path = [
   "reference-sources/*.md",
 ]
 precedence = "aggregate"
-SPDX-FileCopyrightText = "2026 The Royal College of Paediatrics and Child Health"
+SPDX-FileCopyrightText = "2026 Open Health Technology Foundation contributors"
 SPDX-License-Identifier = "LGPL-3.0-or-later"
 
 [[annotations]]
@@ -65,9 +65,11 @@ path = [
   "smart/fhir-sandbox/.env.example",
 ]
 precedence = "aggregate"
-SPDX-FileCopyrightText = "2026 The Royal College of Paediatrics and Child Health"
+SPDX-FileCopyrightText = "2026 Open Health Technology Foundation contributors"
 SPDX-License-Identifier = "LGPL-3.0-or-later"
 
+# Imported reference and sandbox assets: retain existing metadata pending a
+# source-by-source provenance review. They are not Digital PEWS contributions.
 [[annotations]]
 path = [
   "reference-sources/*.pdf",

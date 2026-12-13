@@ -5,6 +5,10 @@ implemented/documented. Supersedes the old `queries.md` working notes. Newest fi
 
 ---
 
+## D27 - Correct project copyright notices and current stewardship
+
+The maintainer confirmed that the original project-wide RCPCH SPDX notices reflected an anticipated handover that did not take place. Use `Open Health Technology Foundation contributors` for project-owned material and OHTF for current project identity. This corrects the project notices without changing licence terms. It supersedes D23's guidance on those notices only. Keep published history, source provenance, third-party material and its notices, and legacy FHIR identifier URLs intact. The NHS England reference charts are separate works.
+
 ## D26 - Distinguish chart display, scoring, escalation interpretation and operational response
 
 **2026-12-04, documentation clarification; regulatory determination pending.** Following the maintainer's PCHT2026 discussions, make the functional and responsibility boundaries explicit in the [medical-device boundary note](medical-device-boundary.md). Faithful display and easily verified simple scores may be outside device qualification under current MHRA guidance, but paper reproducibility or calculator arithmetic alone is not a general exemption. The current elements calculate PEWS and derive supported escalation results; they are not separately usable display-only products. Operational notification, acknowledgement, review/outcome deadlines, non-response, handover and action records remain with the host/supplier and deployer. Assess intended purpose, actual functionality, manufacturer roles and integration boundaries rather than shifting implemented clinical logic out of scope through wording. R71 evaluates a future display-only entry point; it does not implement one or remove current scoring/escalation. R52/HS-2 remain open, and non-device status would not remove applicable clinical-safety obligations. No runtime, clinical-policy or regulatory-status change is made by this record.

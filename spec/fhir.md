@@ -43,7 +43,7 @@ Implemented in `chart/fhir-adapter.js`:
 
 ## Code systems and mappings
 
-Authoritative standards are used where the adapter has a standard code. RCPCH PEWS codes and extensions are repo-local conventions pending national/canonical decisions.
+The adapter uses standard codes where available. The legacy PEWS codes and extensions are project-local conventions pending a national decision. Their identifier URLs are retained for compatibility with existing bundles and are not a claim of institutional sponsorship.
 
 ### Resource and identifier systems
 
@@ -145,7 +145,7 @@ Current gates:
 These items are draft or aspirational. They are **not** implemented by `chart/fhir-adapter.js` unless stated above.
 
 - Strict FHIR R4 and UK Core profile validation with pinned package versions, validator reports, and warning allow-lists.
-- National/canonical code decisions for PEWS total, escalation labels, respiratory distress values, oxygen device values, AVPU including `Asleep`, trigger codes, and skip-reason scoring impact. The current RCPCH PEWS CodeSystem and extensions are interim repo-local conventions.
+- National/canonical code decisions for PEWS total, escalation labels, respiratory distress values, oxygen device values, AVPU including `Asleep`, trigger codes, and skip-reason scoring impact. The legacy PEWS code system and extensions are interim project-local conventions.
 - `QuestionnaireResponse` representation for carer concern and clinical intuition.
 - `Condition` or `Flag` representation for sepsis/specific concern.
 - `Provenance`, `Practitioner`, and `Organization` emission; the adapter currently ignores practitioner/organisation context. A `Provenance` resource referencing the rendered Observations, with an `agent` identifying the chart component and its version, would be the standard FHIR way to record which component version produced a given view (roadmap R61). It is not implemented because the SMART shell (`smart/smart.js`) is deliberately read-only (`patient/*.read`, see [`smart/README.md`](../smart/README.md)): writing a `Provenance` resource needs write scope, which most EHR deployments will not grant to a viewer-only app, and adding it would be a material change to the app's security posture requiring its own safety and governance review, not a drive-by addition. A custom request header (e.g. `X-Npews-Chart-Version`) was tried as a scope-free alternative and rejected: it needs no new grant in principle, but it turns every plain GET into a CORS preflight, and the local sandbox's HAPI server (representative of an unconfigured FHIR endpoint) does not allow the header, so the browser blocks the request outright - confirmed by running the SMART sandbox end-to-end. There is no channel demonstrated to work without either write scope or prior, EHR-specific CORS coordination, so R61 remains open pending that governance decision.

@@ -1,6 +1,6 @@
 # Agent Instructions — Digital PEWS
 
-The project is now managed by the **Open Health Technology Foundation (OHTF)**, <https://openhealthtechnology.org>. The active repository is `https://github.com/ohtf/digital-pews/`. The RCPCH origin is being archived after its PEWS work was paused. Keep original copyright/attribution and historical source/issue links intact, but send current code, contribution, deployment and release operations to OHTF. Never infer ongoing RCPCH sponsorship or clinical approval from the original assets.
+**Open Health Technology Foundation (OHTF)** develops and maintains Digital PEWS independently at `https://github.com/ohtf/digital-pews/`. Use `Open Health Technology Foundation contributors` for project-owned SPDX notices (see D27). Preserve third-party notices, historical source links and legacy interoperability identifiers. Do not infer institutional sponsorship or clinical approval from a source reference.
 
 A plain HTML/CSS/JS implementation of the NHS National Paediatric Early Warning System (NPEWS) observation chart. No framework, no build step, no runtime dependencies. The chart renders vital signs over time on `<canvas>` elements, with colour-coded PEWS scoring bands matched to the NHS paper chart.
 
@@ -236,4 +236,4 @@ To add a scenario, append an object to `SCENARIOS`:
 
 Ask before publishing releases, deleting branches, force-pushing, or taking externally visible actions.
 
-Current Git operations target the explicitly named `ohtf` remote (`https://github.com/ohtf/digital-pews.git`), with `main` tracking `ohtf/main`. If retained, the archived RCPCH remote is named `rcpch`. Do not assume `origin` exists or select a fork's parent through GitHub CLI defaults. `s/version++` requires `ohtf` and validates its fetch/push targets; fresh clones must rename their official OHTF `origin` remote before releasing. The theme importer checks the separate website source checkout's own `origin`; that is not this repository's publication target.
+Current Git operations target the explicitly named `ohtf` remote (`https://github.com/ohtf/digital-pews.git`), with `main` tracking `ohtf/main`. Do not assume `origin` exists or select a fork's parent through GitHub CLI defaults. `s/version++` requires `ohtf` and validates its fetch/push targets; fresh clones must rename their official OHTF `origin` remote before releasing. The theme importer checks the separate website source checkout's own `origin`; that is not this repository's publication target.

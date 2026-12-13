@@ -58,7 +58,7 @@ The minimum approved matrix covers:
 
 - Every age band: `0-11m`, `1-4y`, `5-12y`, and `13+y`.
 - Landscape, portrait, and mobile layouts.
-- Every supported theme registered by the demo, currently NHS, RCPCH, Slate, and Midnight.
+- Every supported chart theme registered by the demo: NHS, Slate and Midnight.
 - Normal mode and each supported theme.
 - Values shown and hidden where labels could affect layout.
 - Birthday crossing, skipped observations, oxygen-modality transition, rapid deterioration, and recovery.

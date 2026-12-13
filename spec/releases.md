@@ -25,7 +25,7 @@ s/version++ --initial         # first publication of the existing version, befor
 
 Prerequisites: Node.js 22+, npm, Git, authenticated GitHub CLI, git-cliff **2.14.2** (pinned in `.git-cliff-version`), and the docs environment described in [`../s/README.md`](../s/README.md). Obtain git-cliff from its [official release](https://github.com/orhun/git-cliff/releases/tag/v2.14.2), verifying the published checksum before installation. It is MIT/Apache-2.0 licensed and used only by release tooling; the reviewed current release was checked against the official GitHub release API.
 
-Release operations explicitly use the `ohtf` Git remote. In a fresh clone where the official OHTF repository is named `origin`, run `git remote rename origin ohtf` first. Historical RCPCH remotes should be named `rcpch`, not used for current releases. The helper verifies that every fetch and push URL on `ohtf` targets `ohtf/digital-pews`; it never falls back to another remote. The offline dry run does not require remotes or perform this publication-target preflight.
+Release operations explicitly use the `ohtf` Git remote. In a fresh clone where the official OHTF repository is named `origin`, run `git remote rename origin ohtf` first. The helper verifies that every fetch and push URL on `ohtf` targets `ohtf/digital-pews`; it never falls back to another remote. The offline dry run does not require remotes or perform this publication-target preflight.
 
 The command:
 
@@ -43,7 +43,7 @@ Initial OHTF source-snapshot exception: the maintainer explicitly authorised the
 
 ## Changelog and recovery
 
-[`../CHANGELOG.md`](../CHANGELOG.md) is generated from conventional commits using `cliff.toml`. Routine dependency updates, release commits and internal housekeeping are omitted. Security fixes worth communicating should use a meaningful `fix:` commit rather than rely on a routine dependency-bump entry. The first `0.1.0` section captures the inherited development history and OHTF continuation; it does not fabricate an earlier RCPCH release.
+[`../CHANGELOG.md`](../CHANGELOG.md) is generated from conventional commits using `cliff.toml`. Routine dependency updates, release commits and internal housekeeping are omitted. Security fixes worth communicating should use a meaningful `fix:` commit rather than rely on a routine dependency-bump entry. The first `0.1.0` section records development history leading up to the first release.
 
 To refresh the unreleased history without releasing:
 

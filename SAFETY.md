@@ -20,7 +20,7 @@
 
 ## Product boundary
 
-Stewardship changed to the OHTF continuation after RCPCH paused PEWS work indefinitely. Existing attribution and historical clinical-review evidence are retained; the change of maintainer does not transfer an organisational clinical approval, appoint a CSO or alter any release limitation. The first OHTF `v0.1.0` is a development source snapshot only.
+OHTF develops and maintains Digital PEWS independently. Historical clinical-review evidence is retained, but does not constitute organisational clinical approval, appoint a CSO or change any release limitation. The first `v0.1.0` release is a development source snapshot only.
 
 The authoritative [product and compliance boundary](spec/product-boundary.md) limits this repository to a composable scoring and charting component. The host clinical system owns data entry, patient identity, validation, persistence, provenance, audit, user access, alerts, acknowledgement, reporting, and operational clinical workflow.
 

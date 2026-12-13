@@ -81,9 +81,9 @@ EHR -> launch.html (OAuth) -> index.html
 
 ### Observation query
 
-The shell fetches observations with a `code=` filter covering all LOINC vital-sign codes and RCPCH PEWS codes the chart consumes (see `CHART_CODES` in `smart.js`). PEWS totals are NOT fetched - they are computed on the fly by the chart's scorer.
+The shell fetches observations with a `code=` filter covering the LOINC vital-sign codes and legacy PEWS codes the chart consumes (see `CHART_CODES` in `smart.js`). The chart computes PEWS totals rather than fetching them.
 
-If the EHR rejects the `code=` query (some EHRs reject unknown code systems like the repo-local RCPCH PEWS system), the shell falls back to an unfiltered query and lets `fromFhirBundleToChartModel` drop unknown codes client-side.
+If the EHR rejects the `code=` query, for example because it does not recognise the project-local PEWS codes, the shell falls back to an unfiltered query and lets `fromFhirBundleToChartModel` drop unknown codes client-side.
 
 ### Empty / error states
 

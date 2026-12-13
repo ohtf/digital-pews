@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-FileCopyrightText: 2026 The Royal College of Paediatrics and Child Health
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
 # SPDX-License-Identifier: LGPL-3.0-or-later
 # Build the combined Pages artifact. One-time setup: see s/README.md.
 set -euo pipefail

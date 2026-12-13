@@ -6,7 +6,7 @@ Plain HTML/CSS/JS implementation of the NHS National Paediatric Early Warning Sy
 
 Inpatient NPEWS prototype with synthetic data. Not approved for clinical use. [Explore the demonstration](https://ohtf.github.io/digital-pews/demo/5-12y-deterioration/).
 
-Digital PEWS is developed and maintained independently by the [Open Health Technology Foundation (OHTF)](https://openhealthtechnology.org) at [`ohtf/digital-pews`](https://github.com/ohtf/digital-pews). It is not an RCPCH project and does not claim RCPCH sponsorship or endorsement.
+Digital PEWS is developed and maintained independently by the [Open Health Technology Foundation (OHTF)](https://openhealthtechnology.org) at [`ohtf/digital-pews`](https://github.com/ohtf/digital-pews).
 
 When major project announcements are warranted, they should also be published on [openhealthtechnology.org](https://openhealthtechnology.org). Website updates are made through the [`ohtf/openhealthtechnology.org-website`](https://github.com/ohtf/openhealthtechnology.org-website) repository, coordinated with the project maintainers.
 
@@ -47,7 +47,7 @@ A live demo is deployed to GitHub Pages from `main`:
 
 This is the full demo harness with the scenario sidebar. It updates automatically on every push to `main`.
 
-**Documentation and guided scenarios:** <https://ohtf.github.io/digital-pews/>. This is now the default landing page. Scenario pages keep the Zensical header and navigation around an isolated interactive demo. Old `/docs/` paths on this site redirect; the standalone harness and embedding examples keep their existing paths. The former single-chart root page is available at `/single-chart.html` on the published site. Redirects on the former RCPCH domain remain under that repository's control.
+**Documentation and guided scenarios:** <https://ohtf.github.io/digital-pews/>. This is now the default landing page. Scenario pages keep the Zensical header and navigation around an isolated interactive demo. Old `/docs/` paths on this site redirect; the standalone harness and embedding examples keep their existing paths. The former single-chart root page is available at `/single-chart.html` on the published site.
 
 For local documentation preview, install the documentation-only tools and run `s/docs`; see [`s/README.md`](s/README.md). The chart itself still has no build step or runtime dependencies.
 
@@ -229,6 +229,6 @@ The component is currently **0.1.0**, with an experimental API and no clinically
 
 Source code is licensed under [LGPL-3.0-or-later](LICENSE). Documentation and clinical content are licensed under CC-BY-SA-4.0. The NHS SPOT/NPEWS specification and reference chart images remain the property of NHS England.
 
-The Digital PEWS implementation and the NHS England reference charts are separate works. OHTF contributions to the implementation are credited to Open Health Technology Foundation contributors. Inherited copyright notices describe the material they accompany, not current project stewardship.
+Project-owned material, including the chart implementation, is credited to Open Health Technology Foundation contributors. The NHS England reference charts and other imported material retain their own notices and terms.
 
 The imported OHTF branding assets and generated shared configuration in `theme/ohtf/` are CC-BY-SA-4.0, copyright Open Health Technology Foundation contributors. See the [bundle's provenance and reuse notes](theme/ohtf/README.md) and [`REUSE.toml`](REUSE.toml) for per-file notices.

@@ -154,6 +154,6 @@ The repository's strongest compliant patterns: LGPL-3.0-or-later with SPDX heade
 
 ### Deliberate exceptions and non-findings
 
-- Reference images and PDFs are intentionally licensed as RCPCH-copyrighted redistributions of NHS England material rather than left unannotated; this is already correct in `REUSE.toml` and does not need a separate finding.
+- NHS England reference material is outside the project attribution correction in D27. Its source files and existing redistribution metadata remain unchanged pending a source-by-source provenance review.
 - `docs.md` (Zensical/MkDocs docs-site conventions) does not apply: this repository has no docs site, only the demo harness and `spec/` Markdown.
 - Formal browser/visual-regression evidence (`ui.md`'s verification checklist) is already tracked in depth by roadmap R14-R19 and R55; this audit does not duplicate those items.
