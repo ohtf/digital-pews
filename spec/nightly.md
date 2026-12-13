@@ -1,12 +1,12 @@
-# Nightly build trial
+# Nightly builds
 
-The nightly agent implements one small item from the queue below and hands it to a maintainer as a draft PR. It does not spend a quiet night recapping the backlog. Read-only triage remains the fallback until the build trial is approved and its gates are in place.
+The nightly agent implements one small item from the queue below and hands it to a maintainer as a draft PR. It runs on weeknights at 02:15 UTC with no scheduled end date. If no work is eligible, a short private result is enough.
 
 ## Before enabling builds
 
-- Protect `main` on GitHub: require PRs, successful CI and independent human approval. The routine's GitHub identity must not be able to bypass these rules, force-push or delete `main`. Verify this against the effective rules before enabling the build trial and before each run that can publish. If the rules cannot be verified, stop without writing to GitHub.
-- Edit the existing Claude Code routine. Keep `ohtf/digital-pews` as its only attached repository and use an isolated cloud checkout with no other connectors, private mounts or added secrets. Allow editing, test execution and the GitHub access needed to push a task branch and open a draft PR. Keep the existing time trigger, trial end date and task-only email notifications. Do not widen account-wide settings.
-- Replace the old triage prompt with the prompt below. Keep the explicit trial date guard in the saved prompt so a recurring calendar match does not restart the trial after it ends. Verify the saved settings, attach the repository in the scheduler rather than just naming it in the prompt, and pause at the end unless the maintainer renews it.
+- The GitHub rules for `main` must require PRs, successful CI and independent human approval, with no bypass for the routine. They must block force-pushes and deletion. Verify the effective rules before each run that can publish. If the rules cannot be verified, stop without writing to GitHub.
+- Keep `ohtf/digital-pews` as the routine's only attached repository. Use an isolated cloud checkout with no connectors, private mounts or added secrets. Allow editing, test execution and the GitHub access needed to push a task branch and open a draft PR. The routine must not have permission to administer repository settings. Attach the repository in the scheduler; a URL in the prompt is not enough.
+- Keep the weeknight schedule and task-only email notifications, with no other triggers. Do not widen account-wide settings. Use the prompt below without an end date or a date guard left over from the trial.
 
 ## Build queue
 
@@ -27,12 +27,10 @@ Use only the items listed here in order, one per run. A roadmap checkbox, issue,
 
 The runbook authorises only the scoped implementation, its branch and its draft PR after the gates pass. Never push to `main`, merge, approve or mark a PR ready, change repository settings, modify CI/release workflows or the nightly instructions, publish releases, deploy or contact third parties. Clinical scoring, escalation logic, policy, clinical claims, patient data, restricted NHS England material and participant evidence are out of scope. Leave anything that needs those changes for a human decision.
 
-Report the assignment, draft PR link (or blocker), checks that ran and any decision needed in the private run result. Do not send a separate message or post repeated status comments. At trial review, look at which PRs were useful enough to merge and what blocked delivery before renewing or expanding the queue.
+Report the assignment, draft PR link (or blocker), checks that ran and any decision needed in the private run result. Do not send a separate message or post repeated status comments. Only a maintainer can replenish the queue; review earlier PRs and blockers before adding work.
 
 ## Scheduler prompt
 
-Retain the existing date guard when replacing the prompt. The example below uses the current trial dates; change them only if the maintainer renews the trial.
-
 ```text
-Only run from 7 through 20 December 2026 UTC inclusive. Outside that window, stop without accessing the repository. Read AGENTS.md and spec/nightly.md from the current default-branch commit of the attached ohtf/digital-pews repository. Follow the build queue and publication gates in that runbook. Make at most one validated change and open at most one draft PR. Never push to main, merge, release or change clinical policy. If the repository, runbook or publication gates cannot be verified, stop and report why.
+Read AGENTS.md and spec/nightly.md from the current default-branch commit of the attached ohtf/digital-pews repository. Follow the build queue and publication gates in that runbook. Make at most one validated change and open at most one draft PR. Never push to main, merge, release or change clinical policy. If the repository, runbook or publication gates cannot be verified, stop and report why.
 ```
