@@ -6,7 +6,7 @@ Digital PEWS is an open-source scoring and observation-chart component for integ
 
 Inpatient NPEWS prototype with synthetic data. Not approved for clinical use. [Explore this scenario](https://ohtf.github.io/digital-pews/demo/5-12y-deterioration/).
 
-Development now continues independently under [OHTF](https://github.com/ohtf/digital-pews), following RCPCH's indefinite pause of its PEWS work. Original copyright and attribution are retained; ongoing RCPCH sponsorship is not implied.
+Digital PEWS is developed and maintained independently by the [Open Health Technology Foundation (OHTF)](https://openhealthtechnology.org). See the [licence notices](../README.md#licence) for attribution and the distinction between the software and the NHS England reference charts.
 
 Choose a [demonstration scenario](demo/index.md) to explore the chart with synthetic data, or start with the [integration guide](integration.md). The chart remains an independent, framework-neutral component; Zensical provides this site's header, navigation and search.
 

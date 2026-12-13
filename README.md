@@ -6,7 +6,7 @@ Plain HTML/CSS/JS implementation of the NHS National Paediatric Early Warning Sy
 
 Inpatient NPEWS prototype with synthetic data. Not approved for clinical use. [Explore the demonstration](https://ohtf.github.io/digital-pews/demo/5-12y-deterioration/).
 
-This project is now managed by the [Open Health Technology Foundation (OHTF)](https://openhealthtechnology.org), with development at [`ohtf/digital-pews`](https://github.com/ohtf/digital-pews), following RCPCH's indefinite pause of its PEWS work. The original RCPCH repository is being archived. This is an independent continuation, not a claim of continuing RCPCH sponsorship or clinical approval; existing attribution and copyright notices are retained.
+Digital PEWS is developed and maintained independently by the [Open Health Technology Foundation (OHTF)](https://openhealthtechnology.org) at [`ohtf/digital-pews`](https://github.com/ohtf/digital-pews). It is not an RCPCH project and does not claim RCPCH sponsorship or endorsement.
 
 When major project announcements are warranted, they should also be published on [openhealthtechnology.org](https://openhealthtechnology.org). Website updates are made through the [`ohtf/openhealthtechnology.org-website`](https://github.com/ohtf/openhealthtechnology.org-website) repository, coordinated with the project maintainers.
 
@@ -228,5 +228,7 @@ The component is currently **0.1.0**, with an experimental API and no clinically
 ## Licence
 
 Source code is licensed under [LGPL-3.0-or-later](LICENSE). Documentation and clinical content are licensed under CC-BY-SA-4.0. The NHS SPOT/NPEWS specification and reference chart images remain the property of NHS England.
+
+The Digital PEWS implementation and the NHS England reference charts are separate works. OHTF contributions to the implementation are credited to Open Health Technology Foundation contributors. Inherited copyright notices describe the material they accompany, not current project stewardship.
 
 The imported OHTF branding assets and generated shared configuration in `theme/ohtf/` are CC-BY-SA-4.0, copyright Open Health Technology Foundation contributors. See the [bundle's provenance and reuse notes](theme/ohtf/README.md) and [`REUSE.toml`](REUSE.toml) for per-file notices.
