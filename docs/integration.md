@@ -13,6 +13,8 @@ Read the [product boundary](../spec/product-boundary.md), [patient and observati
 
 Assign `{ patient, observations }` to the element's `.data` property. Supply raw observations rather than calculated scores. Use `.options` for presentation settings, not clinical-profile selection. See the [project overview](../README.md) for an example and supported options, and the [minimal host example](../chart/example.html) in the repository.
 
+**Switch patients with a single `.data` assignment.** Replacing `.data` removes the previous chart immediately; `.data = null` clears without an error. If `.data` is missing a patient object or an observations array, or the renderer cannot draw it, an alert replaces the chart and the element emits a bubbling `npews-chart-error` event with `detail.message`. The `.patient` and `.observations` convenience setters merge with existing data. If you load a different patient in stages, clear with `.data = null` first so observations from the previous patient do not carry over. A staged input stays blank until both fields are set.
+
 **Current limitation:** only one chart per document is supported. The demonstration pages use an iframe to isolate the component's styles, IDs and lifecycle from the documentation shell.
 
 ## Chart display and escalation responsibilities

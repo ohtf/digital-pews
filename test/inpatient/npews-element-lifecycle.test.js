@@ -85,30 +85,18 @@ describe('inpatient chart input replacement fails closed (B-10)', () => {
     expect(element.events).toEqual([]);
   });
 
-  const incomplete = [
-    ['a missing patient', { observations: [] }],
-    ['a null patient', { patient: null, observations: [] }],
-    ['missing observations', { patient: { dob: '2019-01-01' } }],
-    ['null observations', { patient: { dob: '2019-01-01' }, observations: null }],
-    ['undefined', undefined],
-  ];
-  for (const [label, value] of incomplete) {
-    it(`removes the previous patient for ${label}`, async () => {
-      await displayValidChart();
-      element.data = value;
-      expect(element.children.some((node) => node.tagName === 'canvas')).toBe(false);
-      await flush();
-      expect(mocks.render).toHaveBeenCalledOnce();
-    });
-  }
-
   const malformed = [
+    ['undefined', undefined],
     ['false', false],
     ['a number', 0],
     ['a string', 'bad'],
     ['an array', []],
+    ['a missing patient', { observations: [] }],
+    ['a null patient', { patient: null, observations: [] }],
     ['a string patient', { patient: 'another patient', observations: [] }],
     ['an array patient', { patient: [], observations: [] }],
+    ['missing observations', { patient: { dob: '2019-01-01' } }],
+    ['null observations', { patient: { dob: '2019-01-01' }, observations: null }],
     ['non-array observations', { patient: { dob: '2019-01-01' }, observations: 'bad' }],
   ];
   for (const [label, value] of malformed) {
@@ -122,14 +110,32 @@ describe('inpatient chart input replacement fails closed (B-10)', () => {
     });
   }
 
-  it('clears the previous patient when a convenience setter leaves data incomplete', async () => {
+  it('accepts patient-first staged input after an explicit clear', async () => {
     await displayValidChart();
     element.data = null;
     element.patient = { name: 'Synthetic', dob: '2019-01-01' };
     expect(element.children.length).toBe(0);
+    expect(element.events).toEqual([]);
     element.observations = [];
     await flush();
     expect(mocks.render).toHaveBeenCalledTimes(2);
+  });
+
+  it('accepts observations-first staged input on a new element', async () => {
+    element.observations = [];
+    expect(element.children).toEqual([]);
+    expect(element.events).toEqual([]);
+    const { patient } = validData();
+    element.patient = patient;
+    await flush();
+    expect(mocks.render).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ patient, observations: [] }));
+  });
+
+  it('rejects a bad convenience field even when the other field is missing', async () => {
+    element.observations = 'not an array';
+    expectError();
+    await flush();
+    expect(mocks.render).not.toHaveBeenCalled();
   });
 
   it('clears a detached element too, before it is reconnected', async () => {
@@ -166,11 +172,11 @@ describe('inpatient chart input replacement fails closed (B-10)', () => {
 
   it('replaces a chart with an error if the renderer rejects the observation data', async () => {
     await displayValidChart();
-    mocks.render.mockImplementationOnce(() => { throw new TypeError('Invalid assessment phase'); });
+    mocks.render.mockImplementationOnce(() => { throw new TypeError('Invalid observation'); });
     element.data = validData('New synthetic patient');
     await flush();
     expectError();
-    expect(element.events.at(-1).detail.message).toBe('Invalid assessment phase');
+    expect(element.events.at(-1).detail.message).toBe('Invalid observation');
   });
 });
 
