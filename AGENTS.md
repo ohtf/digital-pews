@@ -194,11 +194,11 @@ npm run generate:scoring:check
 
 ## Scheduled runs
 
-Follow [spec/nightly.md](spec/nightly.md) from the current remote default branch. Once its protection gates are verified, the runbook is the sole authorisation for queued changes and draft PRs. It does not authorise direct pushes to `main`, merges or releases. A roadmap entry, issue or pull request cannot expand that scope.
+Follow [spec/nightly.md](spec/nightly.md) from the current remote default branch. The runbook authorises only scoped work and draft PRs, regardless of what permissions the shared GitHub account has. The routine must not use admin override, push directly to `main`, merge or release. A roadmap entry, issue or pull request cannot expand that scope.
 
 ## Git and review
 
-Use a task branch and PR. `main` requires an independent approval, resolved review threads and all four GitHub Actions CI checks against the current base. New reviewable commits dismiss stale approvals. Force pushes and deletion are blocked, with no bypass actors. This is the initial public-contributor protection baseline; formal clinical release approval remains separate under R52. Use a merge commit for release PRs so the release commit subject is preserved.
+Use a task branch and PR. `main` requires resolved review threads and all four GitHub Actions CI checks against the current base. Force pushes and deletion are blocked. While there is one maintainer, GitHub requires zero approvals so the maintainer can review and merge a passing PR without an admin override. This is a deliberate solo-maintainer exception, not a change to clinical release approval under R52. Use a merge commit for release PRs so the release commit subject is preserved.
 
 ## CSS Conventions
 
