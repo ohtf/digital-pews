@@ -135,7 +135,7 @@ The repository's strongest compliant patterns: LGPL-3.0-or-later with SPDX heade
 
 ### P1 - Safety, Supply Chain, Release, And CI
 
-- [x] **HS-1 - Protect the `main` branch.** The OHTF repository ruleset requires PRs, one independent approval and all four CI checks against the current base. It blocks force pushes and deletion and has no bypass actors. [`AGENTS.md`](../AGENTS.md) records this initial public-contributor baseline. Code-owner and formal clinical release controls are separate assurance work under R52.
+- [x] **HS-1 - Protect the `main` branch.** The ruleset requires PRs and all four CI checks against the current base, and blocks force pushes and deletion. GitHub requires no independent approval while there is one maintainer; the maintainer reviews and merges nightly PRs. See [`AGENTS.md`](../AGENTS.md). Formal clinical release controls remain separate under R52.
 - [~] **HS-2 - Record a structured medical-device applicability assessment.** The [working record](medical-device-boundary.md#assessment-record-and-follow-up), added 4 December 2026 and linked from `SAFETY.md`, records the current intended purpose, evidence, unresolved conclusion, actions and reassessment triggers. Maintainers must nominate the accountable decision-maker, agree a dated review and obtain/record the formal qualification and manufacturer-role assessment. The distinction between display, simple calculation, clinical interpretation and operational escalation is not itself a non-device determination; R52 remains open.
 
 ### P2 - Workflow And Standards Gaps
