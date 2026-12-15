@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+# SPDX-License-Identifier: LGPL-3.0-or-later
+# Build the public demo artifact and check playback in Chromium. Setup: s/README.md.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+if ! python3 -c 'from playwright.sync_api import sync_playwright' 2>/dev/null; then
+  echo 'Playwright is missing from python3. Set up the browser tools in s/README.md.' >&2
+  exit 1
+fi
+s/build-site
+exec python3 test/browser/playback.py "$@"

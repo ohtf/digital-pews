@@ -17,6 +17,7 @@ python3 -m venv .venv-docs
 | `s/docs --no-open` | Preview without opening a browser |
 | `s/check-docs-nav` | Stage documentation and check missing/unlisted pages, without Python dependencies |
 | `s/build-site` | Build `_site/`: Zensical at root, standalone harness at `/demo.html`, old `/docs/` redirects |
+| `s/test-playback` | Rebuild `_site/` and check both standalone playback sliders in headless Chromium |
 | `s/sync-ohtf-theme [--check] /path/to/openhealthtechnology.org-website` | Deliberately import or verify the pinned OHTF branding snapshot; never needed for normal builds |
 | `s/version++ patch --dry-run` | Plan a development version bump without mutations or network calls |
 | `s/version++ --initial` | With explicit authorisation and no release tags, publish the current version as the first development snapshot |
@@ -29,3 +30,15 @@ See [`../spec/releases.md`](../spec/releases.md) for release prerequisites, prot
 Scenario pages are generated from `demo/scenarios.js`; neither their patient data nor their navigation entries are maintained twice. Each page embeds `_demo/demo.html?embed=1#scenario-id` in an isolated iframe. Embedded mode hides only the demo picker and starts display controls collapsed; clinical scoring and chart styles remain unchanged. The frame scrolls independently to retain its fixed playback/status controls, with a standalone link available for a larger view.
 
 Refresh documentation dependencies deliberately with `uv pip compile --generate-hashes requirements.in -o requirements.txt`, then reinstall and rebuild. Zensical is an MIT-licensed, documentation-only dependency checked against its official PyPI release. Its pinned transitive tree is recorded in `requirements.txt`; it adds no chart runtime dependencies. If the tool is replaced later, original Markdown and the unbuilt demo remain usable.
+
+## Browser playback checks
+
+Run `s/test-playback` after setting up the docs tools above. It uses an existing Python Playwright installation and serves only the freshly built `_site/` on a temporary loopback port. The command does not install anything or require an existing server. To set up Playwright if needed, activate a separate virtual environment:
+
+```bash
+python3 -m venv .cache/playback-venv
+source .cache/playback-venv/bin/activate
+python3 -m pip install playwright
+```
+
+The runner uses `chromium` on `PATH`, or a browser specified by `CHROMIUM_PATH`. Otherwise run `python3 -m playwright install chromium` to use Playwright's browser. These are opt-in local tools, not project or CI dependencies.
