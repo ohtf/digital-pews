@@ -1,6 +1,6 @@
 # Visual Regression Testing Plan
 
-Status: not started. This document supports roadmap R15-R19; [`roadmap.md`](./roadmap.md) remains the source of truth for priority and progress.
+Status: local demo playback checks implemented. The wider interaction suite, visual baselines and CI remain open. See [`roadmap.md`](./roadmap.md) for R15-R19.
 
 ## Purpose
 
@@ -10,13 +10,15 @@ Vitest currently covers pure scoring configuration, age-band logic, and FHIR beh
 
 ## Tool
 
-Use Playwright's test runner and `toHaveScreenshot` support. It keeps interaction and screenshot checks in one local, reviewable tool without requiring a hosted visual-testing service.
+For the planned visual suite, use Playwright's test runner and `toHaveScreenshot` support. It keeps interaction and screenshot checks in one local, reviewable tool without requiring a hosted visual-testing service.
 
-Add Playwright only when implementation begins. Confirm the current stable package version and browser support from the official registry and repository, commit the updated lockfile, and document the development-only dependency review.
+Before adding the visual suite's project dependency, confirm the current stable package version and browser support from the official registry and repository, commit the updated lockfile, and document the development-only dependency review.
 
 ## Test Layers
 
 ### Interaction Tests
+
+Run `s/test-playback` locally (see [setup](../s/README.md#browser-playback-checks)). This R15 slice reuses an existing Python Playwright installation instead of adding a project dependency. It runs both standalone demos in Chromium at 1440, 920 and 390 CSS pixels using synthetic scenarios with uneven observation intervals. It drives mouse and keyboard input to check track geometry, continuous dragging, nearest-observation preview, release snapping, single-observation arrow steps and Home/End. It checks that the chart's input and rendered PEWS row's accessible description contain only observations through the selected one. It does not compare Canvas pixels, test embedded layout or touch, or validate clinical scores.
 
 Prefer semantic assertions for behaviour that does not require pixel comparison:
 

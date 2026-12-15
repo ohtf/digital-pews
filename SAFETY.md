@@ -37,7 +37,7 @@ The [working boundary and assessment record](spec/medical-device-boundary.md) re
 The component has automated evidence for canonical scoring-configuration freshness, selected source-derived scoring behaviour, exact calendar age-band transitions, and FHIR score conformance. Important safety evidence remains incomplete:
 
 - Explicit host-supplied Clinical Intuition, Carer Question, and Specific Concern levels participate in escalation, but automatic derivation from raw responses, AVPU, temperature, and sepsis is incomplete.
-- Browser interaction and deterministic Canvas visual-regression tests have not been established.
+- Local Chromium checks cover playback in both standalone synthetic demos. Broader browser interaction and deterministic Canvas visual-regression evidence is still missing; see the [test plan](spec/visual-regression-testing-plan.md#interaction-tests).
 - Component lifecycle limitations can leave controls or renderer state unreliable after data reassignment, reconnection, or multiple instances.
 - Both elements clear previous display data synchronously and invalidate superseded renders on replacement (B-10). For patient switches, hosts must supply both patient and observations together via `.data`, or clear before staging inputs with the inpatient convenience setters. These controls do not establish complete lifecycle isolation.
 - Missing or malformed required data is not yet covered by a complete validation and failure-presentation contract.
