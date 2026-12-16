@@ -34,7 +34,7 @@ services:
       - PORT=${R4_PORT}
       - HOST=${HOST}
     ports:
-      - "${R4_PORT}:8080"
+      - "127.0.0.1:${R4_PORT}:8080"
     volumes:
       - "r4-database:/usr/local/tomcat/target/database"
     command:
@@ -57,7 +57,7 @@ services:
     container_name: fhir-viewer
     image: docker.io/smartonfhir/fhir-viewer:latest
     ports:
-      - "${FHIR_VIEWER_PORT}:80"
+      - "127.0.0.1:${FHIR_VIEWER_PORT}:80"
     stop_grace_period: 0s
     deploy:
       replicas: ${FHIR_VIEWER_ENABLED}
@@ -74,18 +74,19 @@ services:
     # file's directory (the project root), not this override's directory.
     # So the path must be rooted at the project root, not `./patient-browser`.
     volumes:
-      - ./smart/fhir-sandbox/patient-browser:/usr/share/nginx/html/config
+      - ./smart/fhir-sandbox/patient-browser/r4.tpl:/tmp/r4.tpl:ro
     environment:
       - HOST=${HOST}
       - FHIR_VIEWER_PORT=${FHIR_VIEWER_PORT}
       - R4_PORT=${R4_PORT}
     ports:
-      - "${PATIENT_BROWSER_PORT}:80"
+      - "127.0.0.1:${PATIENT_BROWSER_PORT}:80"
     command:
       - /bin/sh
       - -c
       - |
-        envsubst < /usr/share/nginx/html/config/r4.tpl > /usr/share/nginx/html/config/r4-local.json5
+        mkdir -p /usr/share/nginx/html/config
+        envsubst < /tmp/r4.tpl > /usr/share/nginx/html/config/r4-local.json5
         nginx -g 'daemon off;'
     stop_grace_period: 0s
     deploy:
@@ -97,9 +98,9 @@ services:
     image: docker.io/library/nginx:alpine
     # See patient-browser note: path rooted at project root, not override dir.
     volumes:
-      - ./smart/fhir-sandbox/www:/usr/share/nginx/html
+      - ./smart/fhir-sandbox/www:/tmp/panel:ro
     ports:
-      - "${CONTROL_PANEL_PORT}:80"
+      - "127.0.0.1:${CONTROL_PANEL_PORT}:80"
     environment:
       - HOST=${HOST}
       - R4_PORT=${R4_PORT}
@@ -114,12 +115,17 @@ services:
       # file. The control panel's "Launch" button deep-links into the launcher
       # with this prefilled, so the user lands on the NPEWS chart in one click.
       - NPEWS_LAUNCH_URL=http://${HOST}:9000/launch.html
+      - SEED_FILE=${SEED_FILE:-generated-pews.json}
       - ISSUES_URL=https://github.com/ohtf/digital-pews/issues
     command:
       - /bin/sh
       - -c
       - |
-        envsubst < /usr/share/nginx/html/template.html > /usr/share/nginx/html/index.html
+        set -e
+        cp /tmp/panel/* /usr/share/nginx/html/
+        export PATIENT_ID=patient-birthday-crossing
+        if [ "$${SEED_FILE}" = pews.json ]; then export PATIENT_ID=patient-alex; fi
+        envsubst < /tmp/panel/template.html > /usr/share/nginx/html/index.html
         nginx -g 'daemon off;'
     stop_grace_period: 0s
     deploy:
@@ -129,8 +135,8 @@ services:
   # One-shot: waits for HAPI R4 to answer metadata, then POSTs a PEWS seed
   # bundle. Two seed files are available:
   #   - /seed/pews.json           - Alex Thompson only (hand-authored, ~10k lines)
-  #   - /seed/generated-pews.json - all 5 demo scenarios (generated from demo-data.js)
-  # The file is selected by the SEED_FILE env var (default: pews.json).
+  #   - /seed/generated-pews.json - five supported cases from demo/scenarios.js
+  # The file is selected by SEED_FILE (default: generated-pews.json).
   # Idempotent at the resource level (PUT by id), so re-running is safe.
   seed:
     container_name: seed
@@ -143,31 +149,29 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        echo "Waiting for HAPI R4 at http://r4:8080/hapi-fhir-jpaserver/fhir/metadata..."
-        until curl -sf http://r4:8080/hapi-fhir-jpaserver/fhir/metadata -o /dev/null; do
-          sleep 2
-        done
+        set -eu
+        echo "Waiting for HAPI R4..."
+        curl -sf --retry 60 --retry-delay 2 --retry-all-errors --max-time 5 \
+          http://r4:8080/hapi-fhir-jpaserver/fhir/metadata -o /dev/null
         echo "HAPI R4 is up. Posting seed bundle ($${SEED_FILE})..."
-        curl -sf -X POST http://r4:8080/hapi-fhir-jpaserver/fhir \
+        curl -fsS --max-time 180 -X POST http://r4:8080/hapi-fhir-jpaserver/fhir \
           -H "Content-Type: application/fhir+json" \
-          --data @/seed/$${SEED_FILE}
-        echo ""
+          --data-binary "@/seed/$${SEED_FILE}" -o /dev/null
         echo "Seed complete."
     environment:
-      - SEED_FILE=${SEED_FILE:-pews.json}
+      - SEED_FILE=${SEED_FILE:-generated-pews.json}
     deploy:
       replicas: ${SEED_ENABLED:-1}
     restart: "no"
 
   # SMART launcher -------------------------------------------------------------
-  # The launcher's /launch endpoint (src/launcher.js) accepts:
-  #   launch_uri  - the SMART app's launch URL (our smart/launch.html)
-  #   fhir_ver    - 2 | 3 | 4
+  # The launcher form (qsToForm) accepts:
+  #   launch_url  - the SMART app's launch URL (our smart/launch.html)
   #   patient     - patient id to preselect
   #   sim_ehr     - 1 to simulate an EHR launch (passes iss+launch to the app)
   # The static index.html form is prefilled from query params via qsToForm(),
   # so the control panel's "Launch" link deep-links straight into a ready-to-
-  # go launch of the NPEWS app against the seeded Alex Thompson patient.
+  # go launch of the NPEWS app against a seeded synthetic patient.
   smart-launcher:
     container_name: launcher
     # NOTE: upstream smart-dev-sandbox only publishes a :latest tag (archived repo).
@@ -186,7 +190,7 @@ services:
       - PICKER_ORIGIN=http://${HOST}:${PATIENT_BROWSER_PORT}
       - STU4_ENABLED=${R4_ENABLED}
     ports:
-      - "${LAUNCHER_PORT}:80"
+      - "127.0.0.1:${LAUNCHER_PORT}:80"
     stop_grace_period: 0s
     deploy:
       replicas: ${LAUNCHER_ENABLED}

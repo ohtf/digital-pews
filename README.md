@@ -33,7 +33,7 @@ Supply [raw observations in time order](spec/data-model.md). The chart derives a
 
 ## Launch with SMART on FHIR
 
-With Docker Compose, run `s/up smart` from this checkout. Use the [local launcher](http://localhost:4013) and a seeded synthetic patient. The read-only application retrieves FHIR R4 resources and passes observations to `<npews-chart>`. See [sandbox setup](smart/README.md) and [mapping limitations](spec/fhir.md) before testing another host.
+With Docker Compose, run `s/up smart` and wait for `Seed complete.` Follow the [launch walkthrough](docs/smart-launch.md) to see Sam Rivera's synthetic birthday admission. The read-only application retrieves FHIR R4 resources and passes observations to `<npews-chart>`. See [sandbox setup](smart/README.md) and [mapping limitations](spec/fhir.md) before testing another host.
 
 ## Develop and review
 

@@ -19,8 +19,9 @@ SPDX-License-Identifier: LGPL-3.0-or-later -->
     `?code=...` in the URL. We load fhirclient v2 from the canonical
     CDN (unpkg). Pin the version when you go to production.
   -->
-  <script src="https://cdn.jsdelivr.net/npm/fhirclient@2.5.0/build/fhir-client.min.js"></script>
-  <script type="text/javascript">
+  <script src="https://cdn.jsdelivr.net/npm/fhirclient@2.5.0/build/fhir-client.min.js"
+          integrity="sha384-WfoScx1KWSgDBXrEVl77/+M9o1o3krQF9v0wdlDlIYw4MkIEefjrRUdDDqyjng7l" crossorigin="anonymous"></script>
+  <script type="module">
     // The SMART client id for this app. Replace with your real client id
     // registered with the EHR's OAuth server. For local dev against a
     // public sandbox (e.g. https://launch.smarthealthit.org) the literal
@@ -34,17 +35,17 @@ SPDX-License-Identifier: LGPL-3.0-or-later -->
     // Scopes. Oracle Health's authorisation server rejects wildcard scopes
     // outright (no patient/*.read), so each resource read must be listed
     // explicitly - see spec/oracle-cerner-registration.md. patient/Patient.read
-    // and patient/Observation.read match what smart.js actually fetches;
+    // patient/Encounter.read and patient/Observation.read match the reads;
     // launch resolves the EHR launch context; openid + fhirUser resolve the
     // launch patient/user; online_access covers the refresh-token flow for a
     // session longer than the ~10-minute access token.
-    const SCOPE = 'patient/Patient.read patient/Observation.read launch online_access openid fhirUser';
+    const SCOPE = 'patient/Patient.read patient/Encounter.read patient/Observation.read launch online_access openid fhirUser';
 
-    FHIR.oauth2.authorize({
-      client_id: CLIENT_ID,
-      scope: SCOPE,
-      redirect_uri: REDIRECT_URI,
-    });
+    try {
+      await window.FHIR.oauth2.authorize({ client_id: CLIENT_ID, scope: SCOPE, redirect_uri: REDIRECT_URI });
+    } catch {
+      document.querySelector('p').textContent = 'SMART authorisation unavailable. Launch from the EPR and check the app registration.';
+    }
   </script>
 </head>
 <body>

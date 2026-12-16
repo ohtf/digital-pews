@@ -11,6 +11,7 @@ python3 -m venv .venv-docs
 | --- | --- |
 | `s/up` / `s/up demo` | Run the standalone demo using Docker Compose |
 | `s/up smart` | Run the SMART-on-FHIR sandbox |
+| `s/smart-compose` | Pass arguments to Docker Compose using the sandbox defaults and optional local overrides. Example: `s/smart-compose config --quiet`. |
 | `s/down` | Stop Docker Compose services |
 | `s/docs` | Preview Zensical, open a browser and watch source changes; chooses a free port in 8000-8030 |
 | `s/docs --dev-addr localhost:8015` | Override the preview address |

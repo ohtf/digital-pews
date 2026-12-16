@@ -3,8 +3,9 @@
 Use the local sandbox to try a read-only EPR launch with synthetic data. The application reads inpatient observations from the FHIR server and gives them to the [same Web Component](integration.md) as the direct example.
 
 1. Install Docker with Compose and clone the [repository](https://github.com/ohtf/digital-pews).
-2. From the checkout run `s/up smart`. Wait for the local FHIR server to start and the seed to load.
-3. Open the [local launcher](http://localhost:4013). Check the launch URL, select a seeded synthetic patient and launch the app. Compare the chart with the [inpatient scenarios](demo/index.md).
-4. Run `s/down smart` to stop the sandbox.
+2. Run `s/up smart` and wait for `Seed complete.` in the terminal. The default seed is included. No local configuration file is required.
+3. Use the launcher tab or the launch link on the [control panel](http://localhost:4000/). Check `http://localhost:9000/launch.html` and `patient-birthday-crossing` are filled in. Click **Launch App!**, then **Continue Without User** if prompted. Choose the **in-progress** encounter.
+4. Compare Sam Rivera's chart with the birthday case in the [inpatient demo](demo/index.md). Use a UK browser time zone. At midnight on 11 January the band changes from 1-4y to 5-12y. The last score is 0. The [repeatable comparison](../spec/integration-progress.md#reproduce-the-comparison) checks all nine rounds and compares Canvas output.
+5. Press Ctrl+C or run `s/down smart` to stop the sandbox.
 
-See the [sandbox guide](../smart/README.md) for configuration, [mapping contract](../spec/fhir.md) for supported codes and [integration progress](../spec/integration-progress.md) for evidence and limitations. This prototype has no clinical approval. Keep live credentials and patient data out of the sandbox.
+If you get no chart, check for a seed failure, an old `SEED_FILE` override or a blocked SMART client download from jsDelivr. See the [sandbox guide](../smart/README.md), [mapping contract](../spec/fhir.md) and [compatibility record](../spec/smart-compatibility.md). The application reads only supported inpatient observations. Non-score escalation inputs are incomplete. Use invented cases only. There is no clinical approval.

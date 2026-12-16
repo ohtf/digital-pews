@@ -13,18 +13,13 @@ SPDX-License-Identifier: LGPL-3.0-or-later -->
     for an access token, then smart.js fetches the launch patient's
     observations and renders the NPEWS chart.
   -->
-  <script src="https://cdn.jsdelivr.net/npm/fhirclient@2.5.0/build/fhir-client.min.js"></script>
-  <!--
-    Register the <npews-chart> custom element. Mounted same-origin via
-    the docker-compose volume (./chart -> /app/chart) so the
-    element can self-provision its stylesheet/font relative to its own
-    module URL. No chart CSS <link> needed here.
-  -->
-  <script type="module" src="./chart/npews-chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fhirclient@2.5.0/build/fhir-client.min.js"
+          integrity="sha384-WfoScx1KWSgDBXrEVl77/+M9o1o3krQF9v0wdlDlIYw4MkIEefjrRUdDDqyjng7l" crossorigin="anonymous"></script>
 </head>
-<body data-layout="landscape">
+<body>
   <header class="smart-header">
     <h1>NPEWS — SMART on FHIR</h1>
+    <p>Development only. Synthetic data. Non-score escalation inputs may be missing.</p>
   </header>
 
   <main class="smart-main">

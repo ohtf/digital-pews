@@ -23,16 +23,12 @@ services:
   # SMART-on-FHIR shell server (smart/) — separate port so the OAuth
   # redirect_uri stays stable and the chart demo container is untouched.
   smart:
-    image: node:alpine
-    working_dir: /app
-    command: sh -c "npm install -g live-server && live-server --port=9000 --host=0.0.0.0 --no-browser"
+    image: nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
     ports:
-      - "9000:9000"
+      - "127.0.0.1:9000:80"
     volumes:
-      - ./smart:/app
-      # Mount the chart core so the SMART shell can import
-      # ./chart/npews-chart.js + fhir-adapter.js same-origin. No CORS,
-      # no build step, no file duplication. The chart core stays untouched.
-      - ./chart:/app/chart
+      - ./smart/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./smart:/app:ro
+      - ./chart:/app/chart:ro
     container_name: digital-pews-smart
     restart: unless-stopped

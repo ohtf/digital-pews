@@ -1,7 +1,7 @@
+#!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
-#!/usr/bin/env bash
 # Serve the chart demo app using Docker Compose.
 
 
@@ -22,15 +22,6 @@ if [ ! -f "docker-compose.yml" ]; then
   exit 1
 fi
 
-# Compose command builder. For the `smart` profile we stack the override.
-compose_cmd() {
-  if [ "$SERVICE" = "smart" ] && [ -f "$SMART_OVERRIDE" ]; then
-    echo "docker compose -f docker-compose.yml -f $SMART_OVERRIDE --env-file smart/fhir-sandbox/.env"
-  else
-    echo "docker compose"
-  fi
-}
-
 # Check if docker compose is available
 if ! command -v docker &>/dev/null; then
   echo "Error: docker is not installed or not in PATH" >&2
@@ -42,15 +33,13 @@ cleanup() {
   echo ""
   echo "Stopping services..."
   if [ "$SERVICE" = "smart" ] && [ -f "$SMART_OVERRIDE" ]; then
-    $(compose_cmd) down
+    s/smart-compose down
   elif [ -n "$SERVICE" ]; then
     docker compose down "$SERVICE"
   else
     docker compose down
   fi
 }
-
-trap cleanup EXIT INT TERM
 
 # Function to open browser (cross-platform)
 open_browser() {
@@ -87,6 +76,7 @@ wait_and_open() {
 # Start the services
 case "$SERVICE" in
   demo)
+    trap cleanup EXIT
     echo "Starting demo app — harness at http://localhost:8000/demo.html"
     wait_and_open "http://localhost:8000/demo.html"
     docker compose up demo
@@ -96,14 +86,24 @@ case "$SERVICE" in
       echo "Error: SMART sandbox override not found at $ROOT/$SMART_OVERRIDE" >&2
       exit 1
     fi
-    # Launch URL prefilled into the SMART launcher: NPEWS app + R4 + Alex Thompson.
-    LAUNCHER_URL="http://localhost:4013/?launch_uri=http%3A%2F%2Flocalhost%3A9000%2Flaunch.html&fhir_ver=4&patient=patient-alex&sim_ehr=1&select_encounter=1"
-    echo "Starting SMART sandbox: NPEWS app (:9000), HAPI R4 (:4004), launcher (:4013), patient browser (:4012), FHIR viewer (:4011), control panel (:4000)"
+    # Read only the synthetic launcher options, without sourcing local shell code.
+    patient=patient-birthday-crossing
+    launcher_port=4013
+    while IFS='=' read -r key value; do
+      case "$key" in
+        SEED_FILE) if [[ "$value" == pews.json ]]; then patient=patient-alex; fi ;;
+        LAUNCHER_PORT) launcher_port=$value ;;
+      esac
+    done < <(s/smart-compose config --environment)
+    LAUNCHER_URL="http://localhost:${launcher_port}/?launch_url=http%3A%2F%2Flocalhost%3A9000%2Flaunch.html&patient=${patient}&sim_ehr=1&select_encounter=1"
+    trap cleanup EXIT
+    echo "Starting SMART sandbox. Wait for 'Seed complete.' before launching."
     echo "Opening SMART launcher (NPEWS app prefilled): $LAUNCHER_URL"
     wait_and_open "$LAUNCHER_URL"
-    $(compose_cmd) up smart smart-launcher r4 seed patient-browser fhir-viewer index
+    s/smart-compose up smart smart-launcher r4 seed patient-browser fhir-viewer index
     ;;
   "")
+    trap cleanup EXIT
     echo "Starting demo app — harness at http://localhost:8000/demo.html"
     wait_and_open "http://localhost:8000/demo.html"
     docker compose up demo

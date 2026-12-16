@@ -30,16 +30,17 @@ Free, self-service, at <https://businesslogin.cerner.com/CernerCare>. This is th
 | Authorized | Yes (goes through OAuth2) |
 | Scopes | Declared explicitly, one per resource/operation - **no wildcards** (`patient/*.read` is rejected; `patient/Observation.read` etc. must each be listed) |
 
-Required scopes for the current chart contract, matching `smart/smart.js`'s `CHART_CODES` and the read-only shell:
+Scopes requested by the read-only application in `smart/launch.html`:
 
 - `patient/Patient.read`
+- `patient/Encounter.read`
 - `patient/Observation.read`
 - `launch`
 - `online_access`
 - `openid`
 - `fhirUser` (current name; `profile` is retired)
 
-`smart/smart.js` already requests `patient/*.read openid fhirUser launch` (see `smart/README.md`); this must be split into the explicit non-wildcard scopes above before registering, since Oracle's authorization server rejects wildcard scopes outright rather than silently narrowing them.
+Verify the granted scopes, encounter context, patient-scoped searches and accepted observation codes in the supplier sandbox. The local launcher supports this route; Oracle compatibility remains unverified. Record results in the [compatibility record](smart-compatibility.md).
 
 Registering creates a **sandbox client ID** immediately, usable against Oracle's shared sandbox (`fhir-ehr.sandboxcerner.com` per the FHIR Application Provisioning doc) with no GESH involvement. This is the right first step and can happen independently of any GESH relationship.
 

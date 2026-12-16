@@ -20,7 +20,7 @@ const PATIENT = {
   ward: 'Paediatric Ward B',
   bed: '12',
   consultant: 'Dr S. Patel',
-  admittedAt: '2025-01-10T08:00:00',
+  admittedAt: '2025-01-10T00:00:00',
 };
 
 // Each observation set has a timestamp and values for each parameter.

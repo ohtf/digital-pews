@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+# SPDX-License-Identifier: LGPL-3.0-or-later
+# Shared local synthetic sandbox settings. A fresh clone needs no private .env.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+sandbox=smart/fhir-sandbox
+settings=(--env-file "$sandbox/.env.example")
+if [[ -f "$sandbox/.env" ]]; then settings+=(--env-file "$sandbox/.env"); fi
+if [[ -n "${SMART_COMPOSE_OVERRIDE:-}" ]]; then settings+=(-f "$SMART_COMPOSE_OVERRIDE"); fi
+exec docker compose -f docker-compose.yml -f "$sandbox/docker-compose.smart.yml" "${settings[@]}" "$@"
