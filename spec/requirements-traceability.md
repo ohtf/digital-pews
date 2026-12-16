@@ -25,6 +25,7 @@ The complete source requirements remain the [UI specification](./spot-npews-ui-s
 | `U3.9` | Shared. The component renders supplied skipped values and reasons; the host captures them. | [`chart/chart.js`](../chart/chart.js); [`data-model.md`](./data-model.md) |
 | `U3.10` | Component implemented. A skipped value breaks the trend line. | [`chart/chart.js`](../chart/chart.js); [`SAFETY.md`](../SAFETY.md) SC-005 |
 | `U3.11` | Component implemented. The time axis and interaction identify observation times. | [`chart/chart.js`](../chart/chart.js) |
+| `U3.12` | Component planned (gap recorded, not implemented). The `<npews-chart>` element has no jump-to-present control. The demo playback slider starts at the latest observation (R57), but that is harness behaviour, not a component feature. No conformance is claimed. | [`demo/demo.js`](../demo/demo.js); roadmap R57; [`test/demo/playback-slider.test.js`](../test/demo/playback-slider.test.js) (harness only) |
 | `U3.13` | Component implemented. Observations use visible dots distinct from trend lines. | [`chart/chart.js`](../chart/chart.js) |
 | `U3.14` | Component implemented. Numeric observations are plotted at their exact position within each scoring band. | [`chart/chart.js`](../chart/chart.js); [`implementation-notes.md`](./implementation-notes.md#pews-bands-and-plotted-observations) |
 | `U9.5` | Component implemented. Oxygen-delivery observations use plotted markers. | [`chart/chart.js`](../chart/chart.js) |
