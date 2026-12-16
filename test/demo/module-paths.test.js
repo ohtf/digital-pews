@@ -11,9 +11,6 @@ const demoFiles = [
   'demo/embed-example.html',
   'demo/ed-demo.html',
   'demo/ed-demo.js',
-  'demo/_probe_nhs.html',
-  'demo/_probe_slate.html',
-  'demo/_probe_midnight.html',
 ];
 
 describe('demo module paths', () => {

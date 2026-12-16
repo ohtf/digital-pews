@@ -9,8 +9,6 @@ SPDX-License-Identifier: LGPL-3.0-or-later -->
   <title>NPEWS Chart</title>
   <link rel="icon" href="assets/ohtf-avatar.svg" type="image/svg+xml" />
 </head>
-<!-- data-layout: landscape | portrait | mobile (set by JS on load, overridable by user)  -->
-<!-- data-lock-layout: present to disable the user toggle in production deployments       -->
 <body>
 
 <!-- Standalone single chart, rendered by the <npews-chart> Web Component. The
@@ -18,15 +16,10 @@ SPDX-License-Identifier: LGPL-3.0-or-later -->
      (relative to npews-chart.js) so this page needs no <link> tags of its own. -->
 <npews-chart id="chart"></npews-chart>
 
-<!-- Register the element, then feed it a JSON object. demo-data.js publishes
-     window.PATIENT / window.OBSERVATIONS (raw vitals only - scores are computed). -->
-<script type="module" src="chart/npews-chart.js"></script>
-<script type="module" src="demo-data.js"></script>
 <script type="module">
-  document.getElementById('chart').data = {
-    patient: window.PATIENT,
-    observations: window.OBSERVATIONS,
-  };
+  import './chart/npews-chart.js';
+  import { PATIENT, OBSERVATIONS } from './demo-data.js';
+  document.getElementById('chart').data = { patient: PATIENT, observations: OBSERVATIONS };
 </script>
 </body>
 </html>

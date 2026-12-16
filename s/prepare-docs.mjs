@@ -77,7 +77,10 @@ export function prepareDocs(destination = path.join(ROOT, '.docs-source')) {
   }
 
   cpSync(path.join(ROOT, 'demo'), path.join(destination, '_demo'), { recursive: true });
-  cpSync(path.join(ROOT, 'chart'), path.join(destination, '_demo/chart'), { recursive: true });
+  // The repository README links out of chart/. It isn't a page of the embedded demo.
+  cpSync(path.join(ROOT, 'chart'), path.join(destination, '_demo/chart'), {
+    recursive: true, filter: file => !file.endsWith('.md'),
+  });
   stageTheme(path.join(destination, '_demo'));
   cpSync(path.join(ROOT, 'demo/assets/ohtf-avatar.svg'), path.join(destination, 'assets/ohtf-avatar.svg'));
   mkdirSync(path.join(destination, 'demo'), { recursive: true });

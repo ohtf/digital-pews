@@ -36,7 +36,7 @@ The [working boundary and assessment record](spec/medical-device-boundary.md) re
 
 The component has automated evidence for canonical scoring-configuration freshness, selected source-derived scoring behaviour, exact calendar age-band transitions, and FHIR score conformance. Important safety evidence remains incomplete:
 
-- Explicit host-supplied Clinical Intuition, Carer Question, and Specific Concern levels participate in escalation, but automatic derivation from raw responses, AVPU, temperature, and sepsis is incomplete.
+- The [inpatient scorer](chart/npews-scorer.js) derives supported Specific Concern criteria and temperature warnings. Clinical Intuition and Carer Question still require the host's selected level when indicated. See [trigger tests](test/scoring/non-score-escalation.test.js) and the [data contract](spec/data-model.md). Independent clinical review and end-to-end host verification remain open.
 - Local Chromium checks cover playback in both standalone synthetic demos. Broader browser interaction and deterministic Canvas visual-regression evidence is still missing; see the [test plan](spec/visual-regression-testing-plan.md#interaction-tests).
 - Component lifecycle limitations can leave controls or renderer state unreliable after data reassignment, reconnection, or multiple instances.
 - Both elements clear previous display data synchronously and invalidate superseded renders on replacement (B-10). For patient switches, hosts must supply both patient and observations together via `.data`, or clear before staging inputs with the inpatient convenience setters. These controls do not establish complete lifecycle isolation.

@@ -11,7 +11,7 @@ Read the [product boundary](../spec/product-boundary.md), [patient and observati
 <npews-chart id="pews"></npews-chart>
 ```
 
-Assign `{ patient, observations }` to the element's `.data` property. Supply raw observations rather than calculated scores. Use `.options` for presentation settings, not clinical-profile selection. See the [project overview](../README.md) for an example and supported options, and the [minimal host example](../chart/example.html) in the repository.
+Assign `{ patient, observations }` to the element's `.data` property. Supply raw observations rather than calculated scores. Use `.options` for [presentation settings](../spec/data-model.md#3-presentation-options). See the [worked example](../README.md#embed-the-web-component) and the [minimal host](../chart/example.html) in the repository.
 
 **Switch patients with a single `.data` assignment.** Replacing `.data` removes the previous chart immediately; `.data = null` clears without an error. If `.data` is missing a patient object or an observations array, or the renderer cannot draw it, an alert replaces the chart and the element emits a bubbling `npews-chart-error` event with `detail.message`. The `.patient` and `.observations` convenience setters merge with existing data. If you load a different patient in stages, clear with `.data = null` first so observations from the previous patient do not carry over. A staged input stays blank until both fields are set.
 
@@ -42,6 +42,7 @@ Assigning new ED `.data` immediately removes the previous chart while the replac
 
 ## Interoperability and assurance
 
+- [Launch the same chart in the SMART sandbox](../smart/README.md)
 - [FHIR adapter and conformance](../spec/fhir.md)
 - [Requirements allocation and evidence](../spec/requirements-traceability.md)
 - [ED-PEWS development scope](../spec/ed-pews.md) - provisional `<ed-pews-chart>` preview; not clinically reviewed

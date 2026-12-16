@@ -812,19 +812,6 @@ const OBSERVATIONS_FEBRILE_CONVULSION = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Module / browser interop
-// index.html loads this as an ES module and reads window.PATIENT / window.OBSERVATIONS
-// (the default 5-12y demo). chart.js (also a module) imports nothing from here; it
-// reads the window globals on auto-init. Tests/stories import the named exports.
-// ---------------------------------------------------------------------------
-if (typeof window !== 'undefined') {
-  window.PATIENT = PATIENT;
-  window.OBSERVATIONS = OBSERVATIONS;
-  window.PATIENT_FEBRILE_CONVULSION = PATIENT_FEBRILE_CONVULSION;
-  window.OBSERVATIONS_FEBRILE_CONVULSION = OBSERVATIONS_FEBRILE_CONVULSION;
-}
-
 export {
   PATIENT,
   OBSERVATIONS,

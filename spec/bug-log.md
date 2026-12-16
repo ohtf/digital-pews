@@ -49,6 +49,8 @@ Fixed for inpatient `<npews-chart>` as well: data replacement clears the previou
 
 ## Documentation discrepancies
 
+Reconciled 16 December 2026. D-01 to D-03 refer to earlier roadmap wording. The [roadmap](roadmap.md) now distinguishes implementation work from outstanding external review (including R50). For D-04 to D-06 the [matrix](requirements-traceability.md) defines partial evidence, lists C1.1 under interoperability and cites a test for C8.2. The original findings below are retained for context. This does not close any clinical finding.
+
 | ID | Finding |
 | --- | --- |
 | D-01 | [`roadmap.md`](./roadmap.md) records `Last reviewed: 2026-08-06`, but the uncommitted changes incorporate clinical review through 2026-08-11 and further review on 2026-08-21. |

@@ -1,12 +1,12 @@
 # Roadmap
 
-Last reviewed: 2026-08-21 against the current implementation and test suite, following clinician review of non-score escalation on 2026-08-11 and NHSE child-health representative feedback on 2026-08-05. Open findings from that review are recorded in [`bug-log.md`](./bug-log.md).
+Delivery goal: an independent NHS team can embed the chart or launch it via SMART on FHIR and reproduce the same synthetic admission. See [integration progress and evidence](integration-progress.md) and the [open findings](bug-log.md).
 
 Legend: `[x]` delivered, `[~]` implemented but incomplete, `[ ]` not started. Item codes are stable and must not be renumbered when priorities change.
 
 Clinical correctness, safety evidence, and conformance take precedence over packaging and presentation work.
 
-The immediate priority is requirements traceability and source-derived clinical fixtures. The current chart UI is clinically acceptable for this stage; a formal design baseline is deferred until later clinical review and should not delay component-contract or fixture work.
+Priorities: keep the two integration routes reproducible, isolate each chart (R25-R28, R68), then verify the FHIR mapping and launch (R37-R39, R42). Continue requirements traceability and independent clinical review in parallel. Baseline approval (R54) precedes formal screenshot acceptance.
 
 ## Completed Foundation
 

@@ -213,11 +213,11 @@ Use a task branch and PR. `main` requires resolved review threads and all four G
 - No classes unless the pattern clearly calls for it
 - Canvas rendering lives in `chart.js` - keep it there
 - Use `chartFont(size, weight)` for all canvas text (reads `--font` CSS variable)
-- Data files (`npews-scoring-config.js`, `demo-data.js`) use global scope - this is intentional
+- Import scoring configuration and synthetic fixtures as named ES module exports. Never use patient globals.
 
 ## Demo Harness
 
-The demonstration scenarios live in `demo/scenarios.js` as a `SCENARIOS` array of plain objects. `demo.html` + `demo.js` render them as a left-sidebar picker; selecting one mounts a fresh chart shell and passes the scenario straight to the chart via `render({ patient, observations })`. Observations carry raw vitals only - the chart computes the PEWS score, escalation level and age band from the patient's DOB.
+Use invented patients only. The inpatient and ED demos select from `demo/scenarios.js` and `demo/ed-scenarios.js`. Each assigns `.data` atomically to its own element, supplying only observations up to the playback selection. Run `s/test-playback` for browser coverage. See [integration progress](spec/integration-progress.md) for current evidence.
 
 To add a scenario, append an object to `SCENARIOS`:
 

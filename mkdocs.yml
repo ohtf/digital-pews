@@ -48,14 +48,17 @@ nav:
   - ED-PEWS preview:
       - About the ED preview: ed-demo/index.md
       # ED_SCENARIO_NAV
-  - Integration: integration.md
+  - Use Digital PEWS:
+      - Embed the Web Component: integration.md
+      - SMART on FHIR: smart-launch.md
+      - Project overview: project.md
   - Clinical safety: SAFETY.md
-  - Changelog: CHANGELOG.md
   - Specifications:
       - Specification index: spec/README.md
       # SPEC_NAV
   - NHS reference sources:
       - Source register: reference-sources/README.md
       # REFERENCE_NAV
-  - Contributing: CONTRIBUTING.md
-  - Project overview: project.md
+  - Development:
+      - Contributing: CONTRIBUTING.md
+      - Changelog: CHANGELOG.md

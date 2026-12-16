@@ -1,6 +1,6 @@
 # Digital PEWS documentation
 
-Digital PEWS is an open-source scoring and observation-chart component for integration into a wider clinical system. It is not a complete PEWS solution or an observation-entry system. **No clinically approved release has been designated.**
+Use the same inpatient National PEWS chart in an existing application or a read-only SMART on FHIR view. **Development prototype. Use synthetic data only. No release is approved for clinical use.**
 
 [![Inpatient NPEWS chart showing synthetic respiratory, oxygen and heart-rate observations over time](img/inpatient-chart.png)](https://ohtf.github.io/digital-pews/demo/5-12y-deterioration/)
 
@@ -8,14 +8,15 @@ Inpatient NPEWS prototype with synthetic data. Not approved for clinical use. [E
 
 Digital PEWS is developed and maintained independently by the [Open Health Technology Foundation (OHTF)](https://openhealthtechnology.org). See the [licence notices](../README.md#licence) for attribution and the distinction between the software and the NHS England reference charts.
 
-Choose a [demonstration scenario](demo/index.md) to explore the chart with synthetic data, or start with the [integration guide](integration.md). The chart remains an independent, framework-neutral component; Zensical provides this site's header, navigation and search.
+## Choose a route
 
-## Try and integrate the component
+- **Explore the chart.** Try an [inpatient scenario](demo/index.md) or the separate [provisional ED preview](ed-demo/index.md).
+- **Embed the Web Component.** Start with the [runnable example](../README.md#embed-the-web-component), [integration guide](integration.md) and [data contract](../spec/data-model.md).
+- **Launch with SMART on FHIR.** Follow the [local sandbox instructions](smart-launch.md), then check the [FHIR mapping](../spec/fhir.md).
 
-- [Project overview and quick start](../README.md)
-- [Standalone demonstration with synthetic data](https://ohtf.github.io/digital-pews/demo.html)
-- [Patient and observation data contract](../spec/data-model.md)
-- [FHIR adapter](../spec/fhir.md)
+## Review the evidence
+
+- [Integration progress and open questions](../spec/integration-progress.md)
 - [Product boundary and host responsibilities](../spec/product-boundary.md)
 - [Clinical safety status and limitations](../SAFETY.md)
 
@@ -27,8 +28,6 @@ Choose a [demonstration scenario](demo/index.md) to explore the chart with synth
 - [Decision log](../spec/decisions.md)
 - [Roadmap](../spec/roadmap.md)
 
-## About this documentation
+## Contribute
 
-The site uses Zensical, with navigation for integrators, clinical reviewers and contributors. Specifications, safety records and source provenance are staged from their authoritative repository files rather than maintained twice.
-
-Documentation is the site-root landing page. The standalone harness remains at [`demo.html`](https://ohtf.github.io/digital-pews/demo.html), and old `/docs/` paths on this site redirect to their new locations. Scenario pages preserve the documentation header and sidebar while isolating the chart in an iframe. [Preview and build instructions](../s/README.md) describe the documentation-only toolchain.
+See the [contribution guide](../CONTRIBUTING.md) and [development scripts](../s/README.md). The [standalone demo](https://ohtf.github.io/digital-pews/demo.html) and guided scenarios use the same synthetic cases.
