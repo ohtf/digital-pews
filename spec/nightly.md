@@ -15,7 +15,7 @@ Use only the items listed here in order, one per run. A roadmap checkbox, issue,
 | --- | --- | --- |
 | 1 | Fix the inpatient stale-chart lifecycle ([B-10](bug-log.md#data-replacement-finding-2026-12-04), R27). | Complete in [PR #2](https://github.com/ohtf/digital-pews/pull/2). Broader lifecycle work under R27 remains open. |
 | 2 | Add real-browser playback regression checks for both demos ([roadmap](roadmap.md), R15). | Playback slice complete via `s/test-playback`. [Broader R15 testing](visual-regression-testing-plan.md#interaction-tests) remains open. |
-| 3 | Close one public traceability gap ([roadmap](roadmap.md), R9). | One rendering or lifecycle requirement links to the relevant existing code or test, with limitations stated. If evidence is missing, record the gap rather than marking conformance or inventing a clinical assertion. |
+| 3 | Close one public traceability gap ([roadmap](roadmap.md), R9). | Complete: the [traceability matrix](requirements-traceability.md#clinical-calculation-and-chart-rendering) records the `U3.12` gap and separates demo evidence from component behaviour. Broader R9 work remains open. |
 
 ## Run and publish
 
