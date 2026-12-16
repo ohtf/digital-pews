@@ -34,17 +34,17 @@ When a major project announcement is warranted, ensure it is also published on *
 
 ```
 chart/                                    demo/
-  npews-scoring-config.js -> chart.js -> npews-chart.js  <- demo.js / scenarios.js
+  npews-scoring-config.js -> chart.js -> chart-element.js -> npews-chart.js  <- demo.js / scenarios.js
   npews-scorer.js         -> chart.js
   age-band.js             -> chart.js / ed-pews-scorer.js
   escalation-presentation.js -> chart.js / demo.js
-  chart-shell.js          -> npews-chart.js / ed-pews-chart.js
-  element-support.js      -> npews-chart.js / ed-pews-chart.js
+  chart-shell.js          -> chart-element.js
+  element-support.js      -> chart-element.js
                                           playback-math.js -> playback-slider.js -> demo.js / ed-demo.js
 
   ed-pews-scoring-config.js -> ed-pews-scorer.js -> ed-pews-profile.js -> ed-pews-chart.js  <- ed-demo.js / ed-scenarios.js
   ed-pews-presentation.js   -> ed-pews-profile.js
-  chart.js (engine, profile passed in by render({ profile })) -> ed-pews-chart.js
+  chart-element.js (shared lifecycle, profile supplied by element) -> ed-pews-chart.js
 ```
 
 Files load as native ES modules and `import` their own dependencies. A host page just imports `chart/npews-chart.js` (module) and feeds the `<npews-chart>` element its `{ patient, observations }` data.
@@ -56,7 +56,7 @@ Files load as native ES modules and `import` their own dependencies. A host page
 3. **Keep the runtime framework-neutral.** The chart core is plain HTML/CSS/JS packaged as a standards-based `<npews-chart>` Web Component with no runtime framework dependency. Optional thin framework wrappers are allowed, but the core must never require one. See `spec/react.md`.
 4. **Do not add a build step to the `chart/` source.** The source must stay plain HTML/CSS/JS loaded as native ES modules. A distribution-only bundle (NPM/UMD for CDN publishing) is allowed as a separate packaging step.
 5. **Do not draw a line over a skipped observation** (spec U3.10). A skip must cause a break in the line.
-6. **Respect the ES-module dependency order.** `chart.js` imports its config/scorer/age-band deps; `npews-chart.js` imports `chart-shell.js` + `chart.js`. Hosts render by feeding the `<npews-chart>` element a `{ patient, observations }` object, never by relying on implicit global-script load order.
+6. **Keep each chart isolated.** The element owns its shadow root and view. Hosts assign `{ patient, observations }` via `.data`. Never change the host title or layout, or rely on global-script load order.
 7. **Keep the product boundary component-only.** This repository owns NPEWS scoring and observation-chart rendering, not observation entry, EPR records, persistence, audit, operational alerting, reporting, or supplier services. It must not independently claim complete National PEWS compliance. See `spec/product-boundary.md`.
 8. **Keep ED-PEWS a separate, provisional profile.** ED modules never import the inpatient scorer or configuration, and inpatient modules never import ED policy. The ED profile is chosen only by the `<ed-pews-chart>` element, never by an option, location or missing data. Change an interim ED rule only in `spec/ed-pews-scoring-spec.json`, with the evidence recorded. Engine changes must leave inpatient rendering unchanged.
 
@@ -94,15 +94,15 @@ The chart uses the first available local sans-serif font. Hosts can override `--
 
 ## Layout System
 
-Three modes, set via `data-layout` attribute on `<body>`:
+Three modes, set on the internal `.app-layout` from the available chart width:
 
 | Mode | Trigger | Chart height |
 |------|---------|-------------|
-| `landscape` | >1200px | 140px |
-| `portrait`  | 768-1199px | 90px |
-| `mobile`    | <768px | 70px |
+| `landscape` | ≥720px | 140px |
+| `portrait`  | 480-719px | 90px |
+| `mobile`    | <480px | 70px |
 
-Auto-detection runs on load and resize. Lock layout in code with `data-lock-layout="landscape"` on `<body>`.
+Auto-detection runs on load and resize. Lock layout with `chart.options = { ...chart.options, initialLayout: 'landscape' }`.
 
 ### Chart grid columns
 
@@ -205,7 +205,7 @@ Use a task branch and PR. `main` requires resolved review threads and all four G
 - BEM-style class naming: `.chart-grid__label`, `.escalation-banner--high`
 - Use CSS custom properties for all colours and typography - no hardcoded hex values in new rules
 - Layout via CSS Grid and Flexbox
-- Responsive via `body[data-layout="..."]` attribute selectors, not media queries alone
+- Scope responsive styles to the chart's own layout and container.
 
 ## JS Conventions
 

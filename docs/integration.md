@@ -15,9 +15,15 @@ Assign `{ patient, observations }` to the element's `.data` property. Supply raw
 
 **Switch patients with a single `.data` assignment.** Replacing `.data` removes the previous chart immediately; `.data = null` clears without an error. If `.data` is missing a patient object or an observations array, or the renderer cannot draw it, an alert replaces the chart and the element emits a bubbling `npews-chart-error` event with `detail.message`. The `.patient` and `.observations` convenience setters merge with existing data. If you load a different patient in stages, clear with `.data = null` first so observations from the previous patient do not carry over. A staged input stays blank until both fields are set.
 
-**Current limitation:** only one chart per document is supported. The demonstration pages use an iframe to isolate the component's styles, IDs and lifecycle from the documentation shell.
+## Embed more than one chart
 
-The chart uses local sans-serif fonts independently of the OHTF demo theme. To use your own chart typeface, set `--font` on `:root`; the chart reads it for both labels and canvas text. The component does not fetch webfonts.
+The `.d.ts` files beside the two entry modules type `document.createElement('npews-chart')` and `document.createElement('ed-pews-chart')`. Import the corresponding `.js` module at runtime. See the [TypeScript example](../test/consumer/embed.ts). Types describe the supported input shapes; the host must still validate values and patient context.
+
+In this source checkout each chart owns an open shadow root. Import the element module once and give each element its own `.data` and `.options`. Allow the chart to fill a block with a defined available width. The automatic layout follows that width, even inside a changing split pane. Use `chart.options = { initialLayout: 'portrait', initialTimeWindow: 4 }` to lock one layout and start at four hours. Choosing another window changes only that chart. Data replacement and reconnection retain the chosen window.
+
+The host owns the page title, layout and external patient identification. If you hide demographics, keep the matching patient identity visible beside each chart. Do not link `chart/styles.css` in the page head, query internal IDs or use the old `window.NPEWSChart` shortcut. For earlier tagged versions, continue to isolate charts in separate documents. See the [migration notes](../spec/integration-progress.md#chart-isolation).
+
+The chart uses local sans-serif fonts. Set `--font` on the element or `:root` before assigning data for both Canvas text and labels. The component does not fetch webfonts. A host with an overlapping bottom bar can set `--pews-footer-inset` on the chart to reserve clearance for the sticky status line.
 
 ## Chart display and escalation responsibilities
 
@@ -36,7 +42,7 @@ A separate `<ed-pews-chart>` element renders the provisional Emergency Departmen
 <ed-pews-chart id="ed-pews"></ed-pews-chart>
 ```
 
-Every ED observation needs `phase: 'initial'` (triage, assessment and initial observations) or `phase: 'ongoing'`, in chronological order. Record a reason for not measuring blood pressure as `bloodPressureDerogation: { attempted, concern }`, and a GCS as `gcs: { eye, verbal, motor }`. Room air must be recorded as `oxygenDevice: 'air'`; an absent device counts as a missing observation. See the [ED data contract](../spec/data-model.md#ed-pews-observations) and the [provisional choices](../spec/ed-pews-scoring-tables.generated.md#provisional-choices-awaiting-national-confirmation). Do not place `<ed-pews-chart>` and `<npews-chart>` in the same document.
+Every ED observation needs `phase: 'initial'` (triage, assessment and initial observations) or `phase: 'ongoing'`, in chronological order. Record a reason for not measuring blood pressure as `bloodPressureDerogation: { attempted, concern }`, and a GCS as `gcs: { eye, verbal, motor }`. Room air must be recorded as `oxygenDevice: 'air'`; an absent device counts as a missing observation. See the [ED data contract](../spec/data-model.md#ed-pews-observations) and the [provisional choices](../spec/ed-pews-scoring-tables.generated.md#provisional-choices-awaiting-national-confirmation).
 
 Assigning new ED `.data` immediately removes the previous chart while the replacement renders. Assign `.data = null` to clear it without an error. A malformed input envelope (missing or invalid patient/observation collection) replaces the chart with an error and emits `ed-pews-chart-error`; it must never leave the previous patient's score visible. Pending renders are invalidated on replacement or disconnection.
 

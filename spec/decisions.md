@@ -5,6 +5,10 @@ implemented/documented. Supersedes the old `queries.md` working notes. Newest fi
 
 ---
 
+## D28 - Give each chart its own rendering state
+
+**2026-12-16.** Supersedes the one-document restriction in D13 and the shared renderer state described in D25 for this source checkout. The public interface remains the two distinct custom elements. Each has an open shadow root, its own stylesheet links, selected time window and resize lifecycle. Each render captures exactly one data set and profile. Clear the previous shell and invalidate pending work before replacing data. The host owns the document title: writing a patient's name there previously left it visible after `.data = null`. Read layout width from the chart, not the viewport. The footer sticks within the chart. See the [integration record](integration-progress.md#chart-isolation) for migration and verification. This is an engineering change; independent clinical and visual review remain open.
+
 ## D27 - Correct project copyright notices and current stewardship
 
 The maintainer confirmed that the original project-wide RCPCH SPDX notices reflected an anticipated handover that did not take place. Use `Open Health Technology Foundation contributors` for project-owned material and OHTF for current project identity. This corrects the project notices without changing licence terms. It supersedes D23's guidance on those notices only. Keep published history, source provenance, third-party material and its notices, and legacy FHIR identifier URLs intact. The NHS England reference charts are separate works.

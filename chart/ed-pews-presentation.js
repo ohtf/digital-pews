@@ -162,14 +162,14 @@ export function edAvpuGcsTooltip(observation) {
 // ---- Status panels ------------------------------------------
 
 /** Update the identity strip mounted by <ed-pews-chart>, if present. */
-function renderIdentity(latest) {
-  const phase = document.querySelector('.ed-identity__phase');
+function renderIdentity(banner, latest) {
+  const phase = banner.getRootNode().querySelector('.ed-identity__phase');
   if (!phase) return;
   phase.textContent = latest ? edPhaseLabel(latest.phase) : '';
 }
 
 export function renderEdBanner(banner, latest, helpers) {
-  renderIdentity(latest);
+  renderIdentity(banner, latest);
   if (!latest) {
     banner.style.display = 'none';
     return;

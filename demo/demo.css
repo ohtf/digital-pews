@@ -7,6 +7,9 @@
    keeps its own CSS tokens, including the clinical band and escalation colours.
    ============================================================ */
 
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+button { cursor: pointer; font-family: inherit; }
+
 body.demo {
   --demo-brand: var(--ohtf-surgical-green);
   --demo-brand-hover: var(--ohtf-surgical-green-80);
@@ -389,20 +392,10 @@ html.demo-embedded .demo-sidebar { display: none; }
   color: var(--demo-ink-muted);
 }
 
-/* The chart's sticky footer is position:fixed across the viewport; shift it so
-   it aligns with the chart region rather than sitting under either sidebar. */
-body.demo .sticky-footer {
-  bottom: var(--demo-playback-h);
-  left: var(--demo-sidebar-w);
-  right: var(--demo-controls-w);
-}
-
-body.demo.demo--controls-collapsed .sticky-footer {
-  right: var(--demo-controls-w-collapsed);
-}
-
-body.demo .main-content {
-  padding-bottom: calc(5rem + var(--demo-playback-h));
+/* Each chart owns its sticky footer. Reserve room for the demo playback bar. */
+.demo-shell {
+  --pews-footer-inset: var(--demo-playback-h);
+  padding-bottom: var(--demo-playback-h);
 }
 
 /* --- Narrow screens: stack sidebar above the chart ----------- */
@@ -421,11 +414,6 @@ body.demo .main-content {
     border-left: none;
     border-top: 1px solid var(--demo-divider);
     order: 3;
-  }
-  body.demo .sticky-footer,
-  body.demo.demo--controls-collapsed .sticky-footer {
-    left: 0;
-    right: 0;
   }
   body.demo .playback,
   body.demo.demo--controls-collapsed .playback {

@@ -37,7 +37,7 @@ VIEWPORTS = [(1440, 900), (920, 844), (390, 844)]
 CHART_TIME = re.compile(r'(\d{2} [A-Za-z]{3} \d{2}:\d{2}): PEWS ')
 
 
-class PlaybackTest(unittest.TestCase):
+class BrowserTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         stack = ExitStack()
@@ -48,6 +48,8 @@ class PlaybackTest(unittest.TestCase):
         cls.browser = playwright.chromium.launch(executable_path=executable)
         stack.callback(cls.browser.close)
 
+
+class PlaybackTest(BrowserTest):
     def test_inpatient(self):
         self.check_demo('demo.html', 'scenarios.js', 'SCENARIOS',
                         '1-4y-deterioration', 'npews-chart')

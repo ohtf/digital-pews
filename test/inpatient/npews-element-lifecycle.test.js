@@ -29,6 +29,7 @@ class NodeDouble {
     this.textContent = '';
     this.isConnected = true;
   }
+  attachShadow() { return this.shadowRoot = new NodeDouble('shadow-root'); }
   setAttribute(name, value) { this.attributes[name] = value; }
   append(...nodes) { this.children.push(...nodes); }
   prepend(...nodes) { this.children.unshift(...nodes); }
@@ -42,6 +43,7 @@ class NodeDouble {
 const validData = (name = 'Synthetic patient') => ({ patient: { name, dob: '2019-01-01' }, observations: [] });
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 let element;
+let content;
 
 beforeEach(async () => {
   vi.resetModules();
@@ -57,14 +59,15 @@ beforeEach(async () => {
   vi.stubGlobal('document', { createElement: (name) => new NodeDouble(name) });
   const { NpewsChartElement } = await import('../../chart/npews-chart.js');
   element = new NpewsChartElement();
+  [content] = element.shadowRoot.children;
 });
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
 function expectError() {
-  expect(element.children.length).toBe(1);
-  expect(element.children[0].className).toBe('npews-chart-error');
-  expect(element.children[0].attributes.role).toBe('alert');
+  expect(content.children.length).toBe(1);
+  expect(content.children[0].className).toBe('npews-chart-error');
+  expect(content.children[0].attributes.role).toBe('alert');
   expect(element.events.at(-1).type).toBe('npews-chart-error');
 }
 
@@ -72,14 +75,14 @@ async function displayValidChart() {
   element.data = validData();
   await flush();
   expect(mocks.render).toHaveBeenCalledOnce();
-  expect(element.children.some((node) => node.tagName === 'canvas')).toBe(true);
+  expect(content.children.some((node) => node.tagName === 'canvas')).toBe(true);
 }
 
 describe('inpatient chart input replacement fails closed (B-10)', () => {
   it('clears an already rendered chart immediately when data is null', async () => {
     await displayValidChart();
     element.data = null;
-    expect(element.children.length).toBe(0);
+    expect(content.children.length).toBe(0);
     await flush();
     expect(mocks.render).toHaveBeenCalledOnce();
     expect(element.events).toEqual([]);
@@ -114,7 +117,7 @@ describe('inpatient chart input replacement fails closed (B-10)', () => {
     await displayValidChart();
     element.data = null;
     element.patient = { name: 'Synthetic', dob: '2019-01-01' };
-    expect(element.children.length).toBe(0);
+    expect(content.children.length).toBe(0);
     expect(element.events).toEqual([]);
     element.observations = [];
     await flush();
@@ -123,7 +126,7 @@ describe('inpatient chart input replacement fails closed (B-10)', () => {
 
   it('accepts observations-first staged input on a new element', async () => {
     element.observations = [];
-    expect(element.children).toEqual([]);
+    expect(content.children).toEqual([]);
     expect(element.events).toEqual([]);
     const { patient } = validData();
     element.patient = patient;
@@ -143,11 +146,11 @@ describe('inpatient chart input replacement fails closed (B-10)', () => {
     element.isConnected = false;
     element.disconnectedCallback();
     element.data = null;
-    expect(element.children.length).toBe(0);
+    expect(content.children.length).toBe(0);
     element.isConnected = true;
     element.connectedCallback();
     await flush();
-    expect(element.children.length).toBe(0);
+    expect(content.children.length).toBe(0);
     expect(mocks.render).toHaveBeenCalledOnce();
     element.disconnectedCallback();
   });
@@ -156,7 +159,7 @@ describe('inpatient chart input replacement fails closed (B-10)', () => {
     await displayValidChart();
     const next = validData('Replacement synthetic patient');
     element.data = next;
-    expect(element.children.length).toBe(0);
+    expect(content.children.length).toBe(0);
     await flush();
     expect(mocks.render).toHaveBeenLastCalledWith(expect.objectContaining({ patient: next.patient }));
   });
@@ -167,7 +170,7 @@ describe('inpatient chart input replacement fails closed (B-10)', () => {
     element.data = validData();
     await flush();
     expect(mocks.render).toHaveBeenCalledOnce();
-    expect(element.children.some((node) => node.tagName === 'canvas')).toBe(true);
+    expect(content.children.some((node) => node.tagName === 'canvas')).toBe(true);
   });
 
   it('replaces a chart with an error if the renderer rejects the observation data', async () => {
@@ -177,6 +180,22 @@ describe('inpatient chart input replacement fails closed (B-10)', () => {
     await flush();
     expectError();
     expect(element.events.at(-1).detail.message).toBe('Invalid observation');
+  });
+
+  it('releases the previous resize subscription once per mounted shell', async () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    mocks.render.mockReturnValueOnce(first).mockReturnValueOnce(second);
+    await displayValidChart();
+    element.data = validData('New synthetic patient');
+    expect(first).toHaveBeenCalledOnce();
+    await flush();
+    expect(second).not.toHaveBeenCalled();
+    element.isConnected = false;
+    element.disconnectedCallback();
+    element.data = null;
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).toHaveBeenCalledOnce();
   });
 });
 
