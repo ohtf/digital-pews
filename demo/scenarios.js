@@ -38,7 +38,7 @@ const PATIENT_1_4Y = {
   ward: 'Paediatric Ward C',
   bed: '7',
   consultant: 'Dr M. Eriksson',
-  admittedAt: '2025-02-15T10:00:00',
+  admittedAt: '2025-02-15T00:00:00',
 };
 
 const OBSERVATIONS_1_4Y = [
@@ -67,7 +67,7 @@ const PATIENT_13_PLUS = {
   ward: 'Adolescent Ward',
   bed: '3',
   consultant: 'Dr P. Nguyen',
-  admittedAt: '2025-03-05T14:00:00',
+  admittedAt: '2025-03-05T00:00:00',
 };
 
 const OBSERVATIONS_13_PLUS = [

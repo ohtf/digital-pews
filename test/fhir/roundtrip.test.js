@@ -5,7 +5,6 @@
  * FHIR <-> ChartModel round-trip tests
  *
  * Gate: round-trip
- * Status: all tests are .todo until fhir-adapter.js is implemented.
  * See spec/fhir.md for the implementation guide.
  */
 
@@ -198,10 +197,62 @@ describe('round-trip: chart model -> FHIR -> chart model', () => {
 // ---------------------------------------------------------------------------
 
 describe('round-trip: FHIR bundle -> chart model -> FHIR bundle', () => {
-  it.todo('result bundle contains a Patient resource');
-  it.todo('result bundle contains an Encounter resource');
-  it.todo('result bundle contains Observations for each vital');
-  it.todo('pews-total score Observation is present');
-  it.todo('oxygen modality unit transition is preserved across round-trip');
-  it.todo('skip reason extension is preserved across round-trip');
+  function roundTrip(bundle) {
+    const { patient, observations } = fromFhirBundleToChartModel(bundle);
+    return fromChartModelToFhirBundle(patient, observations).entry.map(entry => entry.resource);
+  }
+
+  it('preserves the Patient demographics and NHS identifier', () => {
+    const patient = roundTrip(stableNormal).find(r => r.resourceType === 'Patient');
+    expect(patient).toMatchObject({
+      name: [{ text: 'Alex Thompson' }], birthDate: '2017-03-14',
+      identifier: [{ system: 'https://fhir.nhs.uk/Id/nhs-number', value: '943 476 5210' }],
+    });
+  });
+
+  it('links the regenerated Encounter and Observations to the regenerated patient', () => {
+    const resources = roundTrip(oxygenModality);
+    const patient = resources.find(r => r.resourceType === 'Patient');
+    const encounter = resources.find(r => r.resourceType === 'Encounter');
+    expect(encounter.period.start).toBe('2026-01-01T10:00:00');
+    expect(encounter.subject.reference).toBe(`Patient/${patient.id}`);
+    for (const observation of resources.filter(r => r.resourceType === 'Observation')) {
+      expect(observation.subject).toEqual(encounter.subject);
+      expect(observation.encounter.reference).toBe(`Encounter/${encounter.id}`);
+    }
+  });
+
+  it('preserves every mapped vital, including both BP components', () => {
+    const resources = roundTrip(stableNormal).filter(r => r.resourceType === 'Observation');
+    const tokens = r => r.code.coding.map(coding => `${coding.system}|${coding.code}`);
+    const expected = stableNormal.entry.map(e => e.resource).filter(r => r.resourceType === 'Observation');
+    expect(resources.flatMap(tokens).sort()).toEqual(expected.flatMap(tokens).sort());
+    const panel = resources.find(r => r.code.coding[0].code === '55284-4');
+    expect(panel.component.map(c => [c.code.coding[0].code, c.valueQuantity.value])).toEqual([
+      ['8480-6', 100], ['8462-4', 62],
+    ]);
+  });
+
+  it('preserves supplied scores, including zero, without inventing missing totals', () => {
+    const totals = bundle => roundTrip(bundle).filter(r => r.code?.coding[0].code === 'pews-total');
+    expect(totals(stableNormal).map(r => r.valueInteger)).toEqual([0]);
+    expect(totals(oxygenModality).map(r => r.valueInteger)).toEqual([2, 5]);
+    const noScore = stableNormal.entry.filter(e => e.resource.code?.coding[0].code !== 'pews-total');
+    expect(totals({ ...stableNormal, entry: noScore })).toEqual([]);
+  });
+
+  it('preserves oxygen delivery modalities in order', () => {
+    const delivery = roundTrip(oxygenModality).filter(r => r.code?.coding[0].code === 'pews-o2-delivery');
+    expect(delivery.map(r => r.valueQuantity.code)).toEqual(['%', 'L/min']);
+    expect(delivery.map(r => r.valueQuantity.unit)).toEqual(['%', 'L/min']);
+  });
+
+  it('keeps the local skip extension and the absent reason instead of a value', () => {
+    const rr = roundTrip(skipReasons).find(r => r.code?.coding[0].code === '9279-1');
+    expect(rr.valueQuantity).toBeUndefined();
+    expect(rr.dataAbsentReason.coding[0].code).toBe('not-performed');
+    expect(rr.extension).toEqual([{
+      url: 'https://rcpch.github.io/fhir/StructureDefinition/pews-skip-reason', valueCode: 'procedure',
+    }]);
+  });
 });

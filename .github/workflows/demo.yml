@@ -4,7 +4,7 @@
 # Builds and deploys the Digital PEWS demo and Zensical docs to GitHub Pages.
 #
 # s/build-site assembles one artifact: Zensical at root, the standalone harness
-# at /demo.html, chart/ under /chart/, and redirects from old /docs/ pages.
+# at /demo.html, /chart/, the SMART application and old /docs/ redirects.
 #
 # Method: artifact-based deploy (actions/upload-pages-artifact +
 # actions/deploy-pages). The built site is handed straight to GitHub's
@@ -26,6 +26,7 @@ on:
     paths:
       - "chart/**"
       - "demo/**"
+      - "smart/**"
       - "docs/**"
       - "theme/**"
       - "presentations/**"

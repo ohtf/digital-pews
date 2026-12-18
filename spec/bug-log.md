@@ -47,7 +47,13 @@ Fixed for `<ed-pews-chart>`: every `.data` assignment removes the previous DOM i
 
 Fixed for inpatient `<npews-chart>` as well: data replacement clears the previous display immediately, `null` clears without an error, and malformed `.data` assignments or renderer exceptions replace the chart with an alert and emit `npews-chart-error`. Only the convenience setters accept valid partial input while staging a case. A render revision invalidates superseded callbacks. [`test/inpatient/npews-element-lifecycle.test.js`](../test/inpatient/npews-element-lifecycle.test.js) checks the element with DOM and renderer doubles. Chromium checks with synthetic data covered clearing, invalid input, recovery, and replacement or reconnection while styles were pending. Chart text and canvas output matched the prior version for all six valid inpatient demo scenarios at 1280px and 390px. No scoring policy changed. For an atomic patient switch, use `.data`: the convenience setters still merge with existing values. Both elements remain limited to one chart per document; broader lifecycle work remains open under R25-R27 and H-005.
 
+### Follow-up to B-10: host identity
+
+The one-chart limitation above applied to the original fix. A subsequent Chromium check showed that clearing visible data still left the last patient's name in the document title. [Decision D28](decisions.md) removes title writes and shared renderer state. Hosts remain responsible for their own patient context (H-005). See [integration checks](integration-progress.md#chart-isolation).
+
 ## Documentation discrepancies
+
+Reconciled 16 December 2026. D-01 to D-03 refer to earlier roadmap wording. The [roadmap](roadmap.md) now distinguishes implementation work from outstanding external review (including R50). For D-04 to D-06 the [matrix](requirements-traceability.md) defines partial evidence, lists C1.1 under interoperability and cites a test for C8.2. The original findings below are retained for context. This does not close any clinical finding.
 
 | ID | Finding |
 | --- | --- |

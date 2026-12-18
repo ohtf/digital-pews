@@ -41,6 +41,7 @@ non-negotiable; requirement IDs (`U3.10`, `C3.17`, …) are load-bearing — don
 | [`../reference-sources/README.md`](../reference-sources/README.md) | Provenance and hashes for the four public ED PDFs, alongside the unchanged inpatient baseline. |
 | [`data-model.md`](./data-model.md) | The two component inputs — `Patient` and `Observation` (raw vitals) — plus data-entry reference codes. |
 | [`fhir.md`](./fhir.md) | The FHIR adapter contract (as implemented) and the conformance-testing approach. |
+| [`smart-compatibility.md`](./smart-compatibility.md) | SMART evidence by environment, limitations and supplier verification steps. |
 | [`patient-derived-data-assessment.md`](./patient-derived-data-assessment.md) | Aggregate analysis of the gitignored ED resource, disclosure-risk decision, synthetic replacement strategy, and controlled local-testing constraints. |
 | [`../SAFETY.md`](../SAFETY.md) | Current clinical safety status, initial hazard log, controls, transferred responsibilities, and open assurance work. |
 
@@ -55,7 +56,8 @@ non-negotiable; requirement IDs (`U3.10`, `C3.17`, …) are load-bearing — don
 | [`decisions.md`](./decisions.md) | Durable decision log (ADR-style, newest first). Start here to understand the project's choices. |
 | [`bug-log.md`](./bug-log.md) | Open findings awaiting review, including scorer behaviours pinned by characterisation tests but not clinically endorsed. |
 | [`implementation-notes.md`](./implementation-notes.md) | Clarifications discovered while building, plus a manual visual-QA checklist. |
-| [`react.md`](./react.md) | The component-architecture decision: framework-neutral Web Component vs React. |
+| [`integration-progress.md`](./integration-progress.md) | Integration work: what changed, how to reproduce it and what still needs review. |
+| [`react.md`](./react.md) | Archived discussion of framework choice (D13). |
 | [`oracle-cerner-registration.md`](./oracle-cerner-registration.md) | How to register the SMART app with Oracle Health (Cerner) code Console, and the separate per-tenant go-live process a customer must initiate. |
 | [`roadmap.md`](./roadmap.md) | Forward-looking work (including Web Component Phase 2). |
 | [`nightly.md`](./nightly.md) | Nightly builds: approved work queue, validation and draft PR gates. |

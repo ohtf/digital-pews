@@ -1,4 +1,6 @@
-# React for the PEWS Chart — a discussion
+# Archive: React and Web Components
+
+Historical design discussion, retained for the rationale behind D13. For the current Web Component and SMART application, use the [integration guide](../docs/integration.md). Package names and examples below are illustrative only.
 
 *Status: discussion / decision pending. Author: pairing session, 2026-07-02. No code
 committed to act on this — it's for you to read and decide.*

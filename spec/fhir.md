@@ -6,40 +6,32 @@ This file documents the implemented FHIR boundary for Digital PEWS. The adapter 
 
 Implemented in `chart/fhir-adapter.js`:
 
-- `fromFhirBundleToChartModel(bundle)` parses a FHIR R4 `Bundle` into `{ patient, observations }` for the chart.
+- `fromFhirBundleToChartModel(bundle, { includeScores = true } = {})` parses a single inpatient admission into `{ patient, observations }`. The [SMART viewer](../smart/README.md) sets `includeScores: false`.
 - `fromChartModelToFhirBundle(patient, observations, context?)` builds a FHIR R4 `Bundle` from chart data.
 - Both functions are pure data transforms. The adapter does **not** compute or recompute PEWS scores. It copies `observation.pewsTotal` to/from the score `Observation`; score recomputation is a separate safety gate in `test/fhir/score-conformance.test.js` using `chart/npews-scorer.js`.
 
 ### FHIR -> chart behaviour
 
-`fromFhirBundleToChartModel`:
+This is a deliberately narrow input contract. A general FHIR record or a multi-patient transaction cannot be given to the chart as one admission.
 
-1. Requires `bundle.resourceType === 'Bundle'` and `Bundle.entry` to be an array.
-2. Requires at least one `Patient` and one `Observation`; otherwise it throws `No Patient in bundle` or `No Observation resources in bundle`.
-3. Requires each mapped `Observation.effectiveDateTime` to be a parseable string; otherwise it throws `Unsupported or malformed timestamp`.
-4. Uses the first `Patient` and first `Encounter` only.
-5. Reads patient fields as:
-   - `patient.name`: `Patient.name[0].text`, falling back to joined `Patient.name[0].given`.
-   - `patient.dob`: `Patient.birthDate`.
-   - `patient.ageBand`: `Patient.extension` with `pews-age-band` URL.
-   - `patient.nhsNumber`: `Patient.identifier[0].value`.
-   - `patient.admittedAt`: first `Encounter.period.start`.
-6. Groups observations by exact `effectiveDateTime`; each timestamp becomes one chart observation.
-7. Uses only `Observation.code.coding[0].code` for dispatch. Unknown codes are ignored.
-8. Sorts returned chart observations ascending by timestamp.
-9. Preserves stored `pewsTotal` and `escalationLevel`; it does not validate them.
+1. Supply `Bundle.entry[]` with exactly one Patient, one linked inpatient Encounter (`IMP` in the ActCode system) and at least one Observation. Both resources need logical IDs. References must be relative `Patient/{id}` and `Encounter/{id}`. The adapter accepts `in-progress` or `finished` with an end time. The viewer only accepts `in-progress`.
+2. Supply a full, valid birth date and a name. The adapter uses the first name's `text` or its `given` and `family` together. It never relabels a local identifier as an NHS number. It reads the optional age-band hint and maps `Encounter.period.start` to `admittedAt`.
+3. Match system and code together anywhere in `coding[]`. Ignore unrelated codes before grouping. Reject multiple different recognised meanings. Check both patient and encounter references. Only `final`, `amended` and `corrected` results can supply a measurement.
+4. Supply date-times with seconds and up to three fractional digits. Use offsets throughout an admission. Offset-free local times remain supported for legacy fixtures, but mixing the two formats is rejected. Measurements must be within the admission period and cannot predate birth. Group and sort by instant, retaining the first timestamp spelling per round. There is no tolerance window. The chart still uses the browser's local calendar for birthdays. Test the intended time zone.
+5. A repeated identical resource with the same ID is counted once. Reject conflicting versions, multiple observations of the same field at one instant, invalid units, contradictory values or incomplete rounds. A score by itself never creates a round. If only unrelated or excluded results remain, the returned array is empty.
+6. Each round needs the six LOINC entries below and distress, oxygen device and AVPU, with an explicit absent reason for skips. The viewer accepts the synthetic `procedure` and `unable` skips only. It requires a recorded oxygen device and delivery for supplemental oxygen. The legacy skip fixture has `NP` without delivery; it can be mapped for comparison but is insufficient for SMART display. A stored score is optional. An absent score is not zero.
+
+These checks do not validate all FHIR rules, clinically plausible ranges or the correctness of an explicitly recorded skip. The inpatient scorer's [open findings](bug-log.md) apply. A supplier omitting a whole round, or returning an unrelated code instead, cannot be detected from the remaining rounds alone. See the [verification record](smart-compatibility.md).
 
 ### Chart -> FHIR behaviour
 
 `fromChartModelToFhirBundle`:
 
 1. Emits a `Bundle` with `type: 'collection'`.
-2. Emits one `Patient` with fixed id `patient-1`.
-3. Emits one `Encounter` with id `context.encounterId ?? 'encounter-1'`. `context.practitionerId` and `context.organizationId` are accepted by the signature but are not used.
-4. Emits per-chart-observation `Observation` resources for numeric vitals, coded PEWS fields, blood pressure, optional oxygen delivery, and one score observation.
-5. Sets all emitted observations to `status: 'final'` and references `Patient/patient-1` plus the emitted encounter.
-6. Emits a score `Observation` coded `pews-total` with `valueInteger: observation.pewsTotal`; if `observation.escalationLevel` is present it is stored in the `pews-escalation-level` extension.
-7. Does not emit UK Core `meta.profile`, `QuestionnaireResponse`, `Condition`, `Flag`, `Provenance`, `Practitioner`, `Organization`, or score `derivedFrom` links.
+2. Emits a Patient and linked Encounter, using `context.patientId` and `context.encounterId` or defaults `patient-1` and `encounter-1`. Supply `patient.admittedAt` for the admission start.
+3. Emits `final` Observations for numeric vitals, coded PEWS fields, blood pressure and optional oxygen delivery, referencing the emitted Patient and Encounter.
+4. Emits `pews-total` only if `pewsTotal` is supplied. An accompanying `escalationLevel` is stored in the `pews-escalation-level` extension.
+5. This is a fixture/export helper, not a lossless record conversion. It does not emit UK Core `meta.profile`, `QuestionnaireResponse`, `Condition`, `Flag`, `Provenance`, `Practitioner`, `Organization`, original resource IDs, trigger inputs or score `derivedFrom` links.
 
 ## Code systems and mappings
 
@@ -52,7 +44,7 @@ The adapter uses standard codes where available. The legacy PEWS codes and exten
 | LOINC | `http://loinc.org` | see vital-sign table below | Authoritative standard | Used for physiological observation codes and BP component codes. |
 | UCUM | `http://unitsofmeasure.org` | `/min`, `%`, `s`, `Cel`, `mm[Hg]`; oxygen delivery preserves the chart/FHIR unit literally | Authoritative system; literal units are adapter conventions | Used in emitted `valueQuantity.system`; `unit` and `code` are written as listed. |
 | Local PEWS code system | `https://rcpch.github.io/fhir/CodeSystem/pews` | see local-code table below | Repo-local convention | Used for PEWS-specific observation codes and their coded values. |
-| NHS number identifier | `https://fhir.nhs.uk/Id/nhs-number` | `patient.nhsNumber` | NHS/UK convention | Written on `Patient.identifier`; inbound currently reads `Patient.identifier[0].value` without checking the system. |
+| NHS number identifier | `https://fhir.nhs.uk/Id/nhs-number` | `patient.nhsNumber` | NHS/UK convention | Only the named system, ignoring `use: old`. Ten digits, formatted for display. Reject conflicts. No checksum or identity verification. |
 | Missing data | `http://terminology.hl7.org/CodeSystem/data-absent-reason` | `not-performed`, `unable-to-perform` | Authoritative HL7 terminology | Outbound maps local skip reason `unable` to `unable-to-perform`; any other skip reason to `not-performed`. |
 | Encounter class | `http://terminology.hl7.org/CodeSystem/v3-ActCode` | `IMP` | Authoritative HL7 terminology | Outbound `Encounter.class`; status is `in-progress`. |
 | Age band extension | `https://rcpch.github.io/fhir/StructureDefinition/pews-age-band` | copied `Patient.extension[].valueCode` | Repo-local convention | Written/read on `Patient.extension`; adapter does not derive age band. |
@@ -81,13 +73,13 @@ BP components inside the `55284-4` observation:
 
 | Chart field | Observation code system | Observation code | FHIR value |
 |---|---|---|---|
-| `respiratoryDistress` | `https://rcpch.github.io/fhir/CodeSystem/pews` | `pews-resp-distress` | `valueCodeableConcept.coding[0].code` |
-| `oxygenDevice` | `https://rcpch.github.io/fhir/CodeSystem/pews` | `pews-o2-device` | `valueCodeableConcept.coding[0].code` |
+| `respiratoryDistress` | `https://rcpch.github.io/fhir/CodeSystem/pews` | `pews-resp-distress` | `valueCodeableConcept.coding[].code` |
+| `oxygenDevice` | `https://rcpch.github.io/fhir/CodeSystem/pews` | `pews-o2-device` | `valueCodeableConcept.coding[].code` |
 | `oxygenDelivery` | `https://rcpch.github.io/fhir/CodeSystem/pews` | `pews-o2-delivery` | `valueQuantity.value`, with unit/code copied from chart unit |
-| `avpu` | `https://rcpch.github.io/fhir/CodeSystem/pews` | `pews-avpu` | `valueCodeableConcept.coding[0].code` |
+| `avpu` | `https://rcpch.github.io/fhir/CodeSystem/pews` | `pews-avpu` | `valueCodeableConcept.coding[].code` |
 | `pewsTotal` | `https://rcpch.github.io/fhir/CodeSystem/pews` | `pews-total` | `valueInteger` |
 
-The adapter does not validate local value sets. Coded field values are passed through from/to the first coding code.
+Inbound local values must have one unambiguous code in the PEWS system from the [data model](data-model.md). Inbound quantities need a finite number, the stated UCUM system and code, no comparator and, if present, a `unit` label identical to `code`. This intentionally rejects alternative display labels and unverified conversions.
 
 ## Special handling
 
@@ -95,8 +87,7 @@ The adapter does not validate local value sets. Coded field values are passed th
 
 - Blood pressure is one `Observation` coded `55284-4`, not two separate observations.
 - Systolic and diastolic are stored as `component[]` entries with LOINC `8480-6` and `8462-4`.
-- Inbound: if the BP observation has `dataAbsentReason` or a skip extension, both chart BP fields are set to `null`; when the skip extension exists the same skip reason is copied to both BP fields.
-- Outbound: if both BP values are `null`, the adapter emits a BP observation without components and adds `dataAbsentReason` only when a BP skip reason is present. The current builder treats BP as skipped only when both values are null.
+- Supply one component of each kind or one absent reason for the panel. A panel skip applies to both fields. Partial panels are rejected in both directions.
 
 ### Oxygen delivery modality
 
@@ -111,7 +102,7 @@ The adapter does not validate local value sets. Coded field values are passed th
 - Inbound: `Observation.dataAbsentReason` makes the mapped chart field `null`; the `pews-skip-reason` extension, when present, fills `field_skipReason`.
 - Outbound: a null field with a skip reason emits no `value[x]`, adds `dataAbsentReason`, and adds the `pews-skip-reason` extension.
 - Skip reason `unable` becomes `dataAbsentReason` code `unable-to-perform`; all other skip reasons become `not-performed` while the original local reason remains in the extension.
-- A bare null without a skip reason may be emitted without `dataAbsentReason`; oxygen delivery is omitted entirely when null and not skipped.
+- A bare null without a skip reason generates `dataAbsentReason` code `unknown`; oxygen delivery is omitted entirely when null and not skipped.
 
 ### Age band
 
@@ -138,7 +129,9 @@ Current gates:
 | Profile/coding, lightweight only | `test/fhir/conformance-harness.test.js`, fixture JSON | Checks local coding presence and selected clinical coding details: skip extension URL/value, `dataAbsentReason` codes, oxygen units, score observations. Strict UK Core/profile validation is not implemented. |
 | Semantic mapping | `test/fhir/roundtrip.test.js` plus selected conformance-harness checks | FHIR -> chart maps patient fields, vitals, coded fields, BP components, oxygen delivery `{ value, unit }`, skip reasons, sorting, and hard errors for missing Patient/Observations. Chart -> FHIR emits the expected envelope, references, BP components, skip data, oxygen unit, and score observation. |
 | Score conformance | `test/fhir/score-conformance.test.js` | Recomputes scores from adapter output with `npews-scorer.js`; stored `pewsTotal` must match for positive fixtures and mismatch for `bad-score`. This is the safety gate that keeps scoring outside the adapter. |
-| Round-trip purity | `test/fhir/roundtrip.test.js` | Chart -> FHIR -> chart preserves chart-critical fields, including skip reason, oxygen delivery unit/value, stored score, and escalation level. FHIR -> chart -> FHIR assertions remain `todo` in the test file. |
+| Round trips | `test/fhir/roundtrip.test.js` | Both directions cover the supported patient, encounter, vital, skip, oxygen and score fields. This does not cover provenance. |
+| Admission and search | `test/fhir/admission.test.js`, `test/fhir/smart.test.js` | Isolated context, recognition, pagination, retry and rejection cases. |
+| Same admission through both routes | `test/fhir/seed.test.js`, `test/browser/smart.py` | Checks generated raw inputs, expected birthday transition and the actual local launch against direct rendering. |
 
 ## Appendix: future work / unresolved mappings
 

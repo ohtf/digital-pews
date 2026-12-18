@@ -1,6 +1,6 @@
 # Web Component Phase 2 Specification
 
-Status: not started. This document defines the acceptance criteria for roadmap R25-R33; [`roadmap.md`](./roadmap.md) remains the source of truth for priority and progress.
+Status: in progress. This document defines the acceptance criteria for roadmap R25-R33; [`roadmap.md`](./roadmap.md) records delivery status.
 
 ## Purpose
 
@@ -8,9 +8,7 @@ Phase 2 hardens the existing framework-neutral `<npews-chart>` element for isola
 
 ## Current Baseline
 
-The completed Phase 1 element renders into light DOM, mounts a shell containing fixed ids, and delegates to a renderer with module-global patient, observation, segment, and view state. It intentionally supports one chart per document. Reassigning `.data` rebuilds the shell; delegated time-window handling survives that replacement. Per-instance state, complete connection/disconnection cleanup, and multiple simultaneous charts remain Phase 2 responsibilities.
-
-Browser correctness work in roadmap R14-R19 must land before Web Component Phase 2 hardening begins. Shadow DOM must not hide existing lifecycle defects or make visual comparison harder.
+Phase 1 used a shared light-DOM renderer. D28 moves state and listeners into individual charts. [Integration progress](integration-progress.md#chart-isolation) records the local browser evidence and migration path. The remaining browser and baseline work in R14-R19 is still required before Phase 2 acceptance.
 
 ## Invariants
 
@@ -106,7 +104,6 @@ Phase 2 is complete only when:
 ## Open Decisions
 
 - Which additional fields join `showDemographics` in the separate assignable `.options` object, and when generated types become authoritative.
-- Whether Canvas resizing uses one `ResizeObserver` per instance or another root-scoped mechanism.
 - Whether the browser artifact should use UMD, IIFE, or another format based on actual consumer requirements.
 - Which framework consumer fixtures are maintained in this repository versus downstream wrapper repositories.
 - Which organisation may approve NHS identity use and which branding surfaces belong only to the demo.

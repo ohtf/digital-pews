@@ -123,11 +123,16 @@ property and persist when `.data` is replaced.
 ```javascript
 chart.options = {
   showDemographics: false, // optional boolean; defaults to true
+  showValues: true,        // show numeric labels by plotted points
+  initialLayout: 'auto',   // auto, mobile, portrait or landscape
+  initialTimeWindow: 24,   // positive finite number of hours
 };
 ```
 
 `showDemographics` controls the complete patient-identification header. The component does
 not infer this setting from absent patient fields: only an explicit `false` hides the header.
+
+Assigning `.options` replaces the options object. For partial changes, spread the previous value. Auto layout uses the chart's width: mobile below 480 CSS px, portrait below 720, landscape otherwise. An unchanged `initialTimeWindow` preserves a user's toolbar choice across data and presentation updates. Changing the option sets a new window; omitting a previously explicit window resets it to 24 hours. The window always ends at the latest supplied observation.
 
 ---
 

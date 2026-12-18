@@ -46,7 +46,7 @@ Prefer **two explicit public components in this repository**, not a runtime vari
 
 These are names and boundaries for discussion, not files or APIs already implemented. Keep native ES modules, no runtime framework and no chart-source build step. A separate repository/package is not needed to achieve clinical separation; package exports can follow once distribution work is ready.
 
-An ED component must not be a subclass or thin alias that invokes today's inpatient `render()` with different labels. `chart/chart.js` directly imports the inpatient config/scorer, keeps patient, observations and view state in module globals, and uses document-wide IDs. `npews-chart.js` also coordinates document-level styles/layout. Different custom-element names alone would not prevent policy, state or style leakage.
+An ED component must not invoke the inpatient scorer under different labels. The Phase 1 renderer used module globals and document-wide IDs. D28 now scopes each render to its own shadow root and supplies the ED profile explicitly.
 
 ### What may be shared
 
@@ -56,7 +56,7 @@ An ED component must not be a subclass or thin alias that invokes today's inpati
 
 Keep clinical thresholds, phase rules, BP interpretation, concern-question meaning, neurological rules, escalation mappings and clinical labels owned by their respective profiles. Shared mechanics do not imply shared clinical rules. ED must not import the inpatient scorer as its implicit policy, even where individual thresholds happen to agree.
 
-Extract shared infrastructure incrementally under inpatient regression tests, rather than copying the full renderer or doing an unbounded framework rewrite. Scope DOM lookup, styles, event listeners, resize handling and view state to each instance. This overlaps R25-R27. Until isolation is evidenced, compare components in separate iframe documents; do not claim support for both in one document. Pure ED policy/fixture work can proceed independently of renderer extraction once R64 resolves its clinical inputs.
+Keep shared infrastructure under inpatient regression tests. See the [mixed-profile checks](integration-progress.md#chart-isolation) for DOM, styles, event handling and per-instance view state. Earlier releases require separate documents.
 
 ### Proposed input and result safeguards
 
@@ -133,7 +133,7 @@ The maintainers keep a fuller, clinician-facing list of questions for NHS Englan
 
 ### Not in the preview
 
-Acuity levels, the page-2 neurological chart beyond the GCS total, blood glucose and pain rows, mean blood pressure, ED escalation-response text, ED-to-inpatient transfer and both charts in one document (R70). One chart per document still applies (R68).
+Acuity levels, the page-2 neurological chart beyond the GCS total, blood glucose and pain rows, mean blood pressure, ED escalation-response text and ED-to-inpatient transfer (R70). [Same-page rendering](integration-progress.md#chart-isolation) does not implement transfer between profiles.
 
 ## Documentation
 

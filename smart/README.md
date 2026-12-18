@@ -1,116 +1,25 @@
-# SMART on FHIR shell
+# SMART on FHIR inpatient viewer
 
-A SMART-on-FHIR launch wrapper for the NPEWS chart. It does the SMART OAuth dance, fetches the launch patient's observations, and renders the chart - scores are computed on the fly by the chart's scorer, never stored.
+This read-only prototype loads one synthetic admission and supplies raw observations to the [inpatient Web Component](../docs/integration.md). The chart calculates the scores. It does not write to the EPR, capture observations or send alerts. Use invented cases only.
 
-## What is SMART on FHIR?
+## Run the local comparison
 
-SMART on FHIR is a standard for launching healthcare apps from within an Electronic Health Record (EHR). When a clinician clicks "open NPEWS chart" inside the EHR, the EHR opens our app in an iframe and passes it an OAuth token and a patient context. Our app then uses that token to fetch the patient's observations from the EHR's FHIR API and renders the chart.
+1. Install Docker Compose and run `s/up smart` from the checkout. The default transaction is included. Wait for `Seed complete.`
+2. Follow the [launch walkthrough](../docs/smart-launch.md) using the launcher tab or the [control panel](http://localhost:4000/). The default case is Sam Rivera (`patient-birthday-crossing`). Select the in-progress encounter. The chart should show nine rounds ending with PEWS 0.
+3. For an automated comparison, build the public site with `s/build-site` and run `python3 -B test/browser/smart.py` in a second terminal. See [browser setup](../s/README.md#browser-playback-checks) and [expected results](../spec/integration-progress.md#reproduce-the-comparison). Stop with Ctrl+C or `s/down smart`.
 
-The flow is:
+The [sandbox notes](fhir-sandbox/README.md) list ports, patient IDs and the original single-patient alternative. `docker compose up smart` alone serves the application on port 9000 without a launcher or FHIR server. Opening `launch.html` directly does not supply EPR launch context.
 
-1. The EHR opens `launch.html` with `?iss=<FHIR server URL>&launch=<launch token>`
-2. `launch.html` redirects to the EHR's OAuth authorisation endpoint
-3. After authorisation, the EHR redirects back to `index.html` with an access token
-4. `smart.js` uses the token to fetch the patient and their observations
-5. The observations are mapped through the FHIR adapter and fed to `<npews-chart>`
+## Read and display path
 
-This is exactly how the chart would work in a real hospital - the only difference is that our local sandbox simulates the EHR.
+1. [launch.html](launch.html) starts a SMART EHR launch. [index.html](index.html) receives the redirect. Both use the existing `fhirclient@2.5.0` browser library from jsDelivr with a pinned integrity hash. Internet access to the CDN is required. The reusable chart itself has no SDK dependency.
+2. [smart.js](smart.js) obtains the authorised client. [admission.js](admission.js) checks the launch patient against the returned Patient. It reads the launch Encounter, or searches for exactly one `in-progress` inpatient Encounter if none was launched. An ambiguous or invalid launch stops here.
+3. Observation search always includes the patient and encounter. The first request adds the [adapter's](../chart/fhir-adapter.js) system-qualified `CHART_CODES` and requests 200 resources per page. If that search is empty, or its first request returns HTTP 400 or 422, the viewer retries once without `code`. It keeps both identity constraints. An authorisation error or later page failure never triggers a broader retry.
+4. Both searches follow next links within the same FHIR service. On the default local ports only, HAPI cursor queries from `localhost:4004` are sent back through the authorised `localhost:4013` proxy. Cycles, more than 100 pages or 10,000 results, inconsistent totals, unexpected resources or failed pages stop the load. A server reporting estimated totals may therefore need integration work. No partial results reach the element.
+5. The [FHIR adapter](../spec/fhir.md) checks and groups final measurements. The viewer ignores stored totals, rejects incomplete oxygen data and leaves the chart blank when there is no supported data or an error. Application status messages omit supplier diagnostics and identifiers. SDK and server logging still need host review.
 
-## Files
+## Registration and limitations
 
-| File | Role |
-|---|---|
-| `launch.html` | EHR launch entry point. Reads `iss`/`launch` query params, redirects to the EHR's OAuth authorisation endpoint. |
-| `index.html` | Post-redirect landing page. Loads `fhirclient.js`, registers `<npews-chart>`, and loads `smart.js`. |
-| `smart.js` | Boots the SMART client, reads the launch patient, fetches + maps observations, feeds `<npews-chart>`. ES module, no build step. |
-| `smart.css` | Minimal styling using the project's design tokens. |
+The [registration settings](registration.js) use SMART v2 scopes `launch patient/Patient.r patient/Encounter.rs patient/Observation.rs`. The redirect is `index.html` beside `launch.html`. The Pages deployment requires S256 PKCE and an exact registered HTTPS issuer. Configure the Oracle sandbox's public client ID and issuer after [registration](../spec/oracle-cerner-registration.md). Never include a secret. The loopback simulator alone uses `example-npews-smart-app` and sends an S256 challenge even though the simulator does not advertise it.
 
-## Running locally
-
-### Local SMART sandbox (recommended)
-
-The project ships an optional docker-compose override that brings up a local HAPI R4 FHIR server seeded with PEWS observation data, plus the SMART launcher, patient browser, FHIR viewer and a control panel. See [`fhir-sandbox/README.md`](fhir-sandbox/README.md) for full detail.
-
-```bash
-s/up smart
-```
-
-This opens the SMART launcher at <http://localhost:4013> with the NPEWS app's launch URL prefilled. Click "Launch" and you'll land inside the simulated EHR iframe on the NPEWS chart, populated from the seeded observations.
-
-### Which seed data will I see?
-
-Two seed files are available (selected by `SEED_FILE` in `smart/fhir-sandbox/.env`):
-
-| Seed file | Patients | Description |
-|---|---|---|
-| `generated-pews.json` (default) | 5 patients | All demo scenarios from `demo/scenarios.js` - covers every age band, birthday crossing, deterioration, and recovery. Generated by `npm run generate:smart-seed`. |
-| `pews.json` | 1 patient | Alex Thompson only (5-12y, 24h of observations). Hand-authored, ~10k lines. The original seed from the PR. |
-
-To switch seeds, edit `SEED_FILE` in `smart/fhir-sandbox/.env` and restart with `s/down smart && s/up smart`. You may also need to delete the HAPI database volume (see [`fhir-sandbox/README.md`](fhir-sandbox/README.md)).
-
-### SMART shell only (no FHIR server)
-
-If you only need the SMART shell (e.g. to point at an external FHIR endpoint):
-
-```bash
-# Just the NPEWS SMART app on :9000 - no FHIR server, launcher, or browser.
-docker compose up smart
-# then visit http://localhost:9000/launch.html
-```
-
-### Testing against the public SMART sandbox
-
-Use the SMART launcher at <https://launch.smarthealthit.org> with:
-
-- **Launch URL**: `http://localhost:9000/launch.html`
-- **Simulated scopes**: `patient/Patient.read patient/Observation.read launch online_access openid fhirUser`
-
-Note: the public sandbox gives random patients who usually have no PEWS-relevant observations, so the chart will render with an empty-state notice. For a meaningful render, launch from an EHR that has PEWS-coded observations loaded.
-
-## How it works
-
-```
-EHR -> launch.html (OAuth) -> index.html
-  -> smart.js: FHIR.oauth2.ready()
-  -> client.patient.read()                    -> Patient
-  -> client.request('Observation?patient={id}&code=<LOINC+PEWS>&_sort=date')
-  -> build synthetic Bundle { Patient, Observations[] }
-  -> fromFhirBundleToChartModel(bundle)       -> { patient, observations }
-  -> <npews-chart>.data = { patient, observations }
-```
-
-### Observation query
-
-The shell fetches observations with a `code=` filter covering the LOINC vital-sign codes and legacy PEWS codes the chart consumes (see `CHART_CODES` in `smart.js`). The chart computes PEWS totals rather than fetching them.
-
-If the EHR rejects the `code=` query, for example because it does not recognise the project-local PEWS codes, the shell falls back to an unfiltered query and lets `fromFhirBundleToChartModel` drop unknown codes client-side.
-
-### Empty / error states
-
-- Zero observations fetched -> "No observations found for this patient."
-- Observations fetched but none match PEWS codes -> "No PEWS-relevant observations found for this patient."
-- OAuth or FHIR fetch failure -> error banner with the message.
-
-## Version pass-back (open - roadmap R61)
-
-There is currently no channel for this app to tell the originating FHIR server which chart version rendered a given view. The app is read-only (`patient/Patient.read` and `patient/Observation.read`, no write scope), so it cannot create a `Provenance` resource - the standards-based way to record component provenance. A custom request header (`X-Npews-Chart-Version`) was tried as a scope-free alternative and found unsafe: adding any non-simple header turns a plain GET into a CORS preflight request, and the local sandbox's HAPI server rejects it (confirmed by launching the sandbox end-to-end), so it breaks reads against any FHIR server that has not explicitly allowlisted the header. There is no channel available today that works without either a write-scope grant plus its own safety review, or prior EHR-specific CORS coordination this app cannot assume. See the R61 note in [`spec/fhir.md`](../spec/fhir.md#appendix-future-work-unresolved-mappings).
-
-## Configuration
-
-`launch.html` exposes three constants at the top of its `<script>`:
-
-| Constant | Default | Notes |
-|---|---|---|
-| `CLIENT_ID` | `example-npews-smart-app` | Replace with your real OAuth client id registered with the EHR. |
-| `REDIRECT_URI` | `index.html` next to `launch.html` | Computed from the launch URL. |
-| `SCOPE` | `patient/Patient.read patient/Observation.read launch online_access openid fhirUser` | Explicit, non-wildcard read scopes - Oracle Health's authorisation server rejects `patient/*.read`. See [`spec/oracle-cerner-registration.md`](../spec/oracle-cerner-registration.md). |
-
-## Regenerating the seed
-
-The generated seed file (`smart/fhir-sandbox/seed/generated-pews.json`) is produced from the demo scenario catalogue:
-
-```bash
-npm run generate:smart-seed
-```
-
-This imports all scenarios from `demo/scenarios.js`, converts each to FHIR resources using the project's own `fromChartModelToFhirBundle` adapter, and writes a single transaction bundle. The file is committed to the repo (like the scoring tables) so a clean checkout works without running the generator first.
+The integration currently expects relative references, exact round times and interim PEWS codes. National terminology, non-score input mapping, UK Core assurance and version pass-back remain open. A write to `Provenance` would need a new grant; a custom header previously broke the local CORS preflight. See [R61](../spec/fhir.md#appendix-future-work-unresolved-mappings), [Oracle registration notes](../spec/oracle-cerner-registration.md) and the [compatibility record](../spec/smart-compatibility.md).

@@ -120,7 +120,7 @@ function renderSelectedScenario() {
 }
 
 // -- Chart colour themes ------------------------------------------------------
-// Each theme is a CSS class applied to <html> (see the "Optional chrome themes"
+// Each theme is a CSS class applied to the element (see the "Optional chrome themes"
 // block in chart/styles.css). Themes only restyle the chart *chrome*; the
 // clinically-mandated band/escalation colours are never touched. `swatch` is
 // [section-label, parameter-label, accent] for the picker preview.
@@ -134,12 +134,12 @@ const THEME_KEY = 'npews-demo-theme';
 
 function applyTheme(id) {
   const theme = THEMES.find((t) => t.id === id) || THEMES[0];
-  document.documentElement.classList.remove(...THEME_CLASSES);
-  if (theme.cls) document.documentElement.classList.add(theme.cls);
+  chartEl.classList.remove(...THEME_CLASSES);
+  if (theme.cls) chartEl.classList.add(theme.cls);
   try { localStorage.setItem(THEME_KEY, theme.id); } catch (_) { /* private mode */ }
   // The canvas reads --chart-line/--chart-dot at render time; nudge a re-render
   // so the trend line/dots pick up the new theme without losing view state.
-  window.dispatchEvent(new Event('resize'));
+  if (chartEl.data) chartEl.options = chartEl.options;
 }
 
 // Build the theme radio group.

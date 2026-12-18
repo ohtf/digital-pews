@@ -6,50 +6,21 @@ SPDX-License-Identifier: LGPL-3.0-or-later -->
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NPEWS — SMART on FHIR launch</title>
-  <!--
-    EHR launch entry point.
-
-    A SMART-on-FHIR launch begins when the EHR opens this page inside an
-    iframe with two query parameters:
-      ?iss=<FHIR base URL>&launch=<launch id issued by the EHR>
-
-    fhir-client.js reads those parameters, redirects to the EHR's
-    authorisation endpoint, and on callback lands on index.html with
-    `?code=...` in the URL. We load fhirclient v2 from the canonical
-    CDN (unpkg). Pin the version when you go to production.
-  -->
-  <script src="https://cdn.jsdelivr.net/npm/fhirclient@2.5.0/build/fhir-client.min.js"></script>
-  <script type="text/javascript">
-    // The SMART client id for this app. Replace with your real client id
-    // registered with the EHR's OAuth server. For local dev against a
-    // public sandbox (e.g. https://launch.smarthealthit.org) the literal
-    // 'example-npews-smart-app' is fine.
-    const CLIENT_ID = 'example-npews-smart-app';
-
-    // The page fhirclient should redirect to after the OAuth code is
-    // exchanged. Lives next to this file.
-    const REDIRECT_URI = new URL('index.html', window.location.href).href;
-
-    // Scopes. Oracle Health's authorisation server rejects wildcard scopes
-    // outright (no patient/*.read), so each resource read must be listed
-    // explicitly - see spec/oracle-cerner-registration.md. patient/Patient.read
-    // and patient/Observation.read match what smart.js actually fetches;
-    // launch resolves the EHR launch context; openid + fhirUser resolve the
-    // launch patient/user; online_access covers the refresh-token flow for a
-    // session longer than the ~10-minute access token.
-    const SCOPE = 'patient/Patient.read patient/Observation.read launch online_access openid fhirUser';
-
-    FHIR.oauth2.authorize({
-      client_id: CLIENT_ID,
-      scope: SCOPE,
-      redirect_uri: REDIRECT_URI,
-    });
-  </script>
+  <meta name="referrer" content="no-referrer" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Digital PEWS | SMART launch</title>
+  <link rel="stylesheet" href="smart.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/fhirclient@2.5.0/build/fhir-client.min.js"
+          integrity="sha384-WfoScx1KWSgDBXrEVl77/+M9o1o3krQF9v0wdlDlIYw4MkIEefjrRUdDDqyjng7l" crossorigin="anonymous"></script>
+  <script type="module" src="launch.js"></script>
 </head>
 <body>
-  <p style="font-family: sans-serif; padding: 1rem;">
-    Redirecting to the EHR authorisation page…
-  </p>
+  <header class="smart-header">
+    <h1>Digital PEWS | SMART launch</h1>
+    <p>Development only. Use synthetic data.</p>
+  </header>
+  <main class="smart-main">
+    <p id="launch-status" class="chart-status" role="status">Launch Digital PEWS from the EPR against a synthetic inpatient record.</p>
+  </main>
 </body>
 </html>

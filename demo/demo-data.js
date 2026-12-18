@@ -20,7 +20,7 @@ const PATIENT = {
   ward: 'Paediatric Ward B',
   bed: '12',
   consultant: 'Dr S. Patel',
-  admittedAt: '2025-01-10T08:00:00',
+  admittedAt: '2025-01-10T00:00:00',
 };
 
 // Each observation set has a timestamp and values for each parameter.
@@ -811,19 +811,6 @@ const OBSERVATIONS_FEBRILE_CONVULSION = [
     temperature: 36.8,
   },
 ];
-
-// ---------------------------------------------------------------------------
-// Module / browser interop
-// index.html loads this as an ES module and reads window.PATIENT / window.OBSERVATIONS
-// (the default 5-12y demo). chart.js (also a module) imports nothing from here; it
-// reads the window globals on auto-init. Tests/stories import the named exports.
-// ---------------------------------------------------------------------------
-if (typeof window !== 'undefined') {
-  window.PATIENT = PATIENT;
-  window.OBSERVATIONS = OBSERVATIONS;
-  window.PATIENT_FEBRILE_CONVULSION = PATIENT_FEBRILE_CONVULSION;
-  window.OBSERVATIONS_FEBRILE_CONVULSION = OBSERVATIONS_FEBRILE_CONVULSION;
-}
 
 export {
   PATIENT,

@@ -85,7 +85,6 @@ export const ED_PROFILE = Object.freeze({
   ageBandBounds: ED_AGE_BAND_BOUNDS,
   escalationMeta: ED_ESCALATION_META,
   scoreObservations: scoreEdObservationsForPatient,
-  documentTitle: 'ED-PEWS Chart',
   chartIdentifier: (spanned) => ({
     text: `ED ${spanned.join(' → ')}`,
     label: `Emergency Department NPEWS, age ${spanned.length === 1 ? 'band' : 'bands'} ${spanned.join(' to ')}`,

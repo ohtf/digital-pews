@@ -6,6 +6,7 @@ Status: partial. This is the reviewable requirement-by-requirement traceability 
 
 - **Component implemented**: this repository implements the bounded behaviour. Evidence identifies code and automated tests; it is not a complete-solution compliance claim.
 - **Component planned**: the responsibility belongs to the component but evidence is incomplete or the feature is not implemented.
+- **Component gap**: an unmet requirement with no implementation commitment. **Partial** indicates that only the stated part has evidence.
 - **Shared**: the component can support part of the requirement from supplied data, while the host/EPR owns record entry, workflow, persistence, or local policy.
 - **Host/deployer**: the requirement belongs outside the component boundary.
 - **Deliberate exclusion**: the component will not implement the requirement. The reason and governing decision are stated.
@@ -55,7 +56,7 @@ The complete source requirements remain the [UI specification](./spot-npews-ui-s
 | `C6.5` | Component implemented. Age-band configuration varies respiratory-distress presentation and scoring. | [`npews-scoring-spec.json`](./npews-scoring-spec.json) |
 | `C7.2` | Component implemented. Oxygen saturation is scored from canonical bands. | [`chart/npews-scorer.js`](../chart/npews-scorer.js) |
 | `C7.3` | Component implemented. Oxygen saturation is rendered as an exact value. | [`chart/chart.js`](../chart/chart.js) |
-| `C8.2` | Component implemented. High-flow devices override oxygen-delivery score. | [`chart/npews-scorer.js`](../chart/npews-scorer.js); `C17.11` below |
+| `C8.2` | Component implemented. High-flow devices override oxygen-delivery score. | [`chart/npews-scorer.js`](../chart/npews-scorer.js); [`test/fhir/score-conformance.test.js`](../test/fhir/score-conformance.test.js) |
 | `C8.6` | Partial. Device changes are retained in data; clinically useful change presentation remains R22. | Roadmap R22 |
 | `C9.2` | Component implemented. Oxygen delivery is rendered as percentage or litres per minute. | [`chart/chart.js`](../chart/chart.js); [`data-model.md`](./data-model.md) |
 | `C9.4` | Component implemented. Oxygen delivery is scored from canonical bands. | [`chart/npews-scorer.js`](../chart/npews-scorer.js) |
@@ -83,7 +84,7 @@ The complete source requirements remain the [UI specification](./spot-npews-ui-s
 
 The following source areas are not component claims. Their individual allocation is the next matrix expansion:
 
-- Observation entry, correction, audit, reporting, comments, local risk factors, and clinical workflow: `U5-U17`, `C1.1`, `C2.1`, `C3.6-C4.5`, `C13`, `C16-C20`.
+- Observation entry, correction, audit, reporting, comments, local risk factors, and clinical workflow: `U5-U17`, `C2.1`, `C3.6-C4.5`, `C13`, `C16-C20`.
 - Supplier commercial, security, training, environment, governance, availability, and support: `T1-T5`, `T7`.
 - Interoperability, record transfer, and nationally governed coding: `C1.1`, `T6`, with component-adapter evidence in [`fhir.md`](./fhir.md) and open coding work in R38.
 

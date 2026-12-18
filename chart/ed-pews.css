@@ -60,14 +60,14 @@
   border-left-width: 10px;
   background: var(--surface);
   color: var(--text-primary);
-  font-family: var(--font);
+  font-family: var(--chart-font);
 }
 
 .ed-chart-error strong {
   font-size: 1.125rem;
 }
 
-@media (max-width: 699px) {
+@container (max-width: 699px) {
   .ed-identity__rules {
     margin-left: 0;
   }
@@ -75,21 +75,21 @@
 
 /* ED status lines carry more detail (missing parameters, prompts), so the
    reason wraps onto its own line instead of squeezing the action text. */
-ed-pews-chart .escalation-banner {
+:host .escalation-banner {
   flex-wrap: wrap;
 }
 
-ed-pews-chart .escalation-banner__level,
-ed-pews-chart .escalation-banner__score {
+:host .escalation-banner__level,
+:host .escalation-banner__score {
   flex: 0 0 auto;
   white-space: nowrap;
 }
 
-ed-pews-chart .escalation-banner__action {
+:host .escalation-banner__action {
   flex: 1 1 16rem;
 }
 
-ed-pews-chart .escalation-banner__reason {
+:host .escalation-banner__reason {
   flex: 1 0 100%;
   margin-left: 0;
   text-align: left;
