@@ -1,9 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
-// Public browser registration. Set the exact HTTPS R4 service root and public
-// client ID together after Oracle issues them. Never put a client secret here.
-const oracle = { issuer: '', clientId: '' };
+// Oracle's shared R4 provider sandbox. The OAuth client ID is public. Keep
+// the registration tied to its Pages callback and the exact sandbox tenant.
+const oracle = {
+  issuer: 'https://fhir-ehr-code.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d',
+  clientId: '7f274152-fab2-45ac-b140-75ad296dfb1c',
+  redirectUri: 'https://ohtf.github.io/digital-pews/smart/index.html',
+};
 
 // A single admission snapshot: read the launch patient, read or find the
 // encounter and retrieve its observations. No user identity or refresh token.
@@ -22,6 +26,6 @@ export function registration(url) {
     // unsafeV1 mode still sends a challenge; the simulator may not enforce it.
     return { ...settings, clientId: 'example-npews-smart-app', pkceMode: 'unsafeV1' };
   }
-  if (url.protocol !== 'https:' || !oracle.clientId || !issuer.startsWith('https://') || issuer !== oracle.issuer) return null;
+  if (redirectUri !== oracle.redirectUri || issuer !== oracle.issuer) return null;
   return { ...settings, clientId: oracle.clientId, pkceMode: 'required' };
 }
