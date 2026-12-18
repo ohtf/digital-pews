@@ -42,9 +42,13 @@ The source checkout includes handwritten declarations next to both entry modules
 
 The old patient-only query could join multiple admissions. A code from another system could be treated as a PEWS measurement, an unrelated result could create a blank round and duplicate values could overwrite each other. The [admission tests](../test/fhir/admission.test.js) and [SMART tests](../test/fhir/smart.test.js) cover these failures. The six reverse-mapping tests now run. The application clears the chart on failure and reports a short message without echoing the server response.
 
-Add `patient/Encounter.read` to the registration. Supply a single linked inpatient Encounter, including its start time, and a complete set of supported measurements or explicit skips for each instant. Check the [accepted inputs](fhir.md) before upgrading. The application rejects ambiguity rather than choosing the newest admission or filling gaps with zeros.
+Supply a single linked inpatient Encounter, including its start time, and a complete set of supported measurements or explicit skips for each instant. Check the [accepted inputs](fhir.md) before upgrading. The application rejects ambiguity rather than choosing the newest admission or filling gaps with zeros.
 
 Regenerate with `npm run generate:smart-seed`. The seed covers five of six inpatient scenarios. `non-score-escalation` is excluded until national trigger representation and provenance are resolved (R38). Three synthetic admission starts now match the first recorded observation. No clinical threshold, observation time or measured value changed. The original single-patient seed remains selectable. Use the [sandbox notes](../smart/fhir-sandbox/README.md) when reusing a database.
+
+### SMART v2 and Pages
+
+The [Oracle registration guide](oracle-cerner-registration.md) lists the launch and redirect URLs and current permissions. The viewer now requests a read-only snapshot using SMART v2 scopes. The Pages build copies an explicit list of application files into `/digital-pews/smart/` and shares the existing chart modules. After `s/build-site`, run `python3 -B test/browser/smart-pages.py` to exercise the HTTPS launch with a synthetic issuer, including the S256 exchange and refusal to downgrade. The Oracle client ID, exact sandbox issuer and supplier test are outstanding.
 
 ## Remaining decisions
 

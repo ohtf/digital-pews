@@ -20,6 +20,6 @@ The [sandbox notes](fhir-sandbox/README.md) list ports, patient IDs and the orig
 
 ## Registration and limitations
 
-The local client ID is `example-npews-smart-app`. The redirect is `index.html` beside `launch.html`. The application requests `patient/Patient.read patient/Encounter.read patient/Observation.read launch online_access openid fhirUser`. Check granted scopes, authorised origins, embedding policy and patient/encounter context with each supplier. A public browser client must not contain a client secret.
+The [registration settings](registration.js) use SMART v2 scopes `launch patient/Patient.r patient/Encounter.rs patient/Observation.rs`. The redirect is `index.html` beside `launch.html`. The Pages deployment requires S256 PKCE and an exact registered HTTPS issuer. Configure the Oracle sandbox's public client ID and issuer after [registration](../spec/oracle-cerner-registration.md). Never include a secret. The loopback simulator alone uses `example-npews-smart-app` and sends an S256 challenge even though the simulator does not advertise it.
 
 The integration currently expects relative references, exact round times and interim PEWS codes. National terminology, non-score input mapping, UK Core assurance and version pass-back remain open. A write to `Provenance` would need a new grant; a custom header previously broke the local CORS preflight. See [R61](../spec/fhir.md#appendix-future-work-unresolved-mappings), [Oracle registration notes](../spec/oracle-cerner-registration.md) and the [compatibility record](../spec/smart-compatibility.md).

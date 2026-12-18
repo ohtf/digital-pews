@@ -6,6 +6,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT } from './prepare-docs.mjs';
 
+// The sandbox, configuration files and synthetic transactions are local only.
+// The app uses the same /chart/ modules as the standalone demos.
+const SMART_FILES = ['launch.html', 'index.html', 'launch.js', 'smart.js', 'smart.css', 'admission.js', 'registration.js'];
+
 // Explicit publication boundary: never copy a private workspace or an entire
 // presentation directory, which could acquire prep notes or review captures.
 export const PCHT2026_FILES = [
@@ -51,6 +55,11 @@ export function assembleSite(root = ROOT) {
     writeFileSync(page, readFileSync(page, 'utf8').replace('href="https://ohtf.github.io/digital-pews/"', 'href="./"'));
   }
   cpSync(path.join(root, 'chart'), path.join(output, 'chart'), { recursive: true });
+  const smart = path.join(output, 'smart');
+  if (existsSync(smart)) throw new Error('SMART/docs path collision: smart');
+  mkdirSync(smart);
+  for (const file of SMART_FILES) cpSync(path.join(root, 'smart', file), path.join(smart, file));
+
   const presentation = path.join(root, 'presentations/pcht2026');
   if (existsSync(presentation)) {
     const destination = path.join(output, 'pcht2026');
@@ -67,7 +76,7 @@ export function assembleSite(root = ROOT) {
   }
   // The same logo is already part of the Zensical assets; do not overwrite its
   // generated CSS/JS asset tree with an entire demo directory.
-  console.log('Assembled root documentation, standalone demos, unlisted presentations and /docs/ redirects in _site/.');
+  console.log('Assembled documentation, demos, SMART, unlisted presentations and /docs/ redirects in _site/.');
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) assembleSite();

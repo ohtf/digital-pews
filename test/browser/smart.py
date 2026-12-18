@@ -36,7 +36,7 @@ class SmartTest(BrowserTest):
         with self.context.expect_page() as popup:
             self.page.locator('#ehr-launch-url').click()
         frame = popup.value.frame_locator('iframe').first
-        frame.get_by_text('Continue Without User').click()
+        # No user identity scope: the local launcher goes straight to the encounter.
         frame.locator('tr').filter(has_text='in-progress').click()
         smart = frame.locator('npews-chart')
         expect(smart.locator('#canvas-pews')).to_be_visible(timeout=15000)
@@ -83,7 +83,7 @@ class SmartTest(BrowserTest):
         self.page.route('https://cdn.jsdelivr.net/**', lambda route: route.abort())
         logs = []
         self.page.on('console', lambda msg: logs.append(msg.text))
-        self.page.goto('http://localhost:9000/index.html')
+        self.page.goto('http://localhost:9000/index.html?state=synthetic&code=synthetic')
         expect(self.page.locator('.chart-status--error')).to_contain_text('Check the source record')
         expect(self.page.locator('canvas')).to_have_count(0)
         self.assertNotIn('synthetic-private-diagnostic', self.page.locator('body').inner_text() + ''.join(logs))

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { assembleSite, PCHT2026_FILES } from '../../s/assemble-site.mjs';
@@ -25,6 +25,16 @@ function fixture() {
     'demo/demo.js': '// Standalone harness',
     'demo/ed-demo.html': '<a href="https://ohtf.github.io/digital-pews/">ED documentation</a>',
     'chart/example.html': '<h1>Component example</h1>',
+    'smart/launch.html': '<title>SMART launch</title>',
+    'smart/index.html': '<title>SMART redirect</title>',
+    'smart/launch.js': '// Launch',
+    'smart/registration.js': '// Public app settings',
+    'smart/smart.js': '// Callback',
+    'smart/admission.js': '// Read admission',
+    'smart/smart.css': '/* SMART styles */',
+    'smart/fhir-sandbox/.env': 'Do not publish',
+    'smart/fhir-sandbox/seed/pews.json': '{}',
+    'smart/local.js': '// Not an app file',
   };
   for (const [file, content] of Object.entries(files)) {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -47,6 +57,17 @@ function presentationFixture(root) {
 }
 
 describe('root documentation site assembly', () => {
+  it('publishes only the SMART runtime at its registered paths, outside the docs mirror', () => {
+    const root = fixture();
+    assembleSite(root);
+    const app = path.join(root, '_site/smart');
+    expect(readdirSync(app).sort()).toEqual([
+      'admission.js', 'index.html', 'launch.html', 'launch.js', 'registration.js', 'smart.css', 'smart.js',
+    ]);
+    expect(readFileSync(path.join(app, 'index.html'), 'utf8')).toContain('SMART redirect');
+    expect(existsSync(path.join(root, '_site/docs/smart'))).toBe(false);
+  });
+
   it('preserves Zensical at root and keeps standalone demo and component URLs', () => {
     const root = fixture();
     assembleSite(root);

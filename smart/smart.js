@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
-import './chart/npews-chart.js';
+import '../chart/npews-chart.js';
 import { LaunchError, loadAdmission } from './admission.js';
 
 const chart = document.getElementById('chart');
@@ -18,8 +18,18 @@ chart.addEventListener('npews-chart-error', () => {
 });
 
 async function start() {
+  // Never let a bare visit restore an earlier patient from the SDK's session.
+  const params = new URLSearchParams(window.location.search);
+  if (!params.size) return;
+  if (params.has('error') || !params.get('state') || !params.get('code') ||
+      params.getAll('code').length !== 1 || params.getAll('state').length !== 1) {
+    showStatus('SMART authorisation did not complete. Relaunch from the EPR.', 'error');
+    return;
+  }
   try {
+    showStatus('Initialising SMART session…', 'loading');
     const client = await window.FHIR.oauth2.ready();
+    if (!client.state.tokenResponse?.access_token) throw new LaunchError('No SMART access token. Relaunch from the EPR.');
     showStatus('Loading inpatient observations…', 'loading');
     const data = await loadAdmission(client);
     if (!data) {

@@ -1,8 +1,8 @@
 # Registering with Oracle Health (Cerner) code Console
 
-Status: research complete, registration not yet performed. This is roadmap item [R42](./roadmap.md).
+Status: SMART v2 registration in progress. Oracle sandbox verification remains open under [R42](./roadmap.md).
 
-This document records how to register the Digital PEWS SMART-on-FHIR app with Oracle Health (the rebranded Cerner platform GESH runs on), based on the current official Oracle documentation as of 2026-09-30. It is a plan, not a record of a completed registration - update it once an app actually exists in code Console.
+Use the GitHub Pages URLs below with invented patients only. The hosted app and local simulator have separate registrations. Oracle supports both SMART versions. Digital PEWS uses SMART App Launch 2.0 with FHIR R4.
 
 ## The short version
 
@@ -17,28 +17,28 @@ Free, self-service, at <https://businesslogin.cerner.com/CernerCare>. This is th
 
 ## 2. Register the app in code Console
 
-<https://code-console.cerner.com/> → "+ New App". Fields, per the current Oracle docs (confirmed 2026-09-30):
+<https://code-console.cerner.com/> → "+ New App". Enter these URIs exactly, without a trailing slash or query string:
 
 | Field | What to set |
 | --- | --- |
 | App Name | e.g. "Digital PEWS" |
 | App Type | **Provider** (provider-facing) - this is a clinical-workflow app, not patient-facing |
 | App Privacy | **Public** client, unless a backend token-exchange service is added later (we have none; see [Authorization model](#authorization-model)) |
-| SMART Launch URI | Public HTTPS URL of `smart/launch.html` |
-| Redirect URI | Public HTTPS URL of `smart/index.html` |
+| SMART version | **v2** (STU2), authorisation code with S256 PKCE |
+| SMART Launch URI | `https://ohtf.github.io/digital-pews/smart/launch.html` |
+| Redirect URI | `https://ohtf.github.io/digital-pews/smart/index.html` |
 | FHIR Spec | **R4** - Oracle documentation now explicitly says "develop your application for R4 as DSTU2 is being retired"; do not follow older DSTU2-era tutorials |
 | Authorized | Yes (goes through OAuth2) |
-| Scopes | Declared explicitly, one per resource/operation - **no wildcards** (`patient/*.read` is rejected; `patient/Observation.read` etc. must each be listed) |
+| Scopes | Explicit patient-context permissions below. No wildcard or write permissions. |
 
-Scopes requested by the read-only application in `smart/launch.html`:
+Scopes requested by the read-only application in [registration.js](../smart/registration.js):
 
-- `patient/Patient.read`
-- `patient/Encounter.read`
-- `patient/Observation.read`
-- `launch`
-- `online_access`
-- `openid`
-- `fhirUser` (current name; `profile` is retired)
+- `launch` for EHR context
+- `patient/Patient.r` for the launch patient
+- `patient/Encounter.rs` for reading or finding the admission
+- `patient/Observation.rs` for the patient's measurements
+
+After registration, set `oracle.clientId` and `oracle.issuer` together in `smart/registration.js` and redeploy. The issuer is the exact HTTPS R4 FHIR service root from the Oracle sandbox, including its tenant path. Do not use an authorisation endpoint or a full launch URL. The app refuses unknown issuers before discovery. Until these settings are available the URLs can be registered, but cannot start an Oracle session.
 
 Verify the granted scopes, encounter context, patient-scoped searches and accepted observation codes in the supplier sandbox. The local launcher supports this route; Oracle compatibility remains unverified. Record results in the [compatibility record](smart-compatibility.md).
 
@@ -64,9 +64,9 @@ Testing in code Console's sandbox requires nothing beyond a CernerCare account. 
 
 ## Authorization model
 
-- SMART App Launch **1.0.0 (STU1)** only - not SMART 2.0's more granular scope syntax. `fhirclient@2.5.0` (already used in `smart/smart.js`) supports this.
+- SMART App Launch **2.0.0 (STU2)**. The hosted app requires advertised S256 and uses the existing `fhirclient@2.5.0` SDK to generate and exchange the verifier. See the [compatibility record](smart-compatibility.md) for the loopback simulator exception.
 - Web-based apps **must not** run the OAuth authorization step in an iframe (Oracle's docs are explicit: clickjacking/anti-phishing/third-party-cookie protections interfere). Our current `smart/launch.html` → `smart/index.html` flow is a top-level page redirect, which is correct; this only becomes relevant if we later embed the launch/auth step inside an MPages iframe, which needs the separate [Cerner SMART Embeddable Library](https://github.com/cerner/cerner-smart-embeddable-lib) (XFC) to avoid clickjacking protections blocking it.
-- Access tokens last ~570 seconds (~10 minutes); `online_access` scope is required for the refresh flow our read-only session needs across a longer viewing session.
+- The viewer reads a snapshot. Relaunch for fresh data. It does not request user identity or a refresh token.
 - No wildcard scopes, anywhere, ever - this is a hard platform rule, not a style preference.
 
 ## Credential handling and ownership
@@ -74,7 +74,7 @@ Testing in code Console's sandbox requires nothing beyond a CernerCare account. 
 Per [`AGENTS.md`](../AGENTS.md)'s "Approval Required" and house-style `security.md`: the CernerCare account and any resulting client ID/secret are project credentials, not personal ones.
 
 - Record the CernerCare account owner and approved credential store outside this repository.
-- The sandbox client ID is a public identifier (not a secret) and can be committed once known, similar to how `smart/launch.html` already names `CLIENT_ID` as a constant to replace.
+- The sandbox client ID is a public identifier and can be committed once known. Never include a client secret, OAuth code, launch parameter or token.
 - If the app is ever registered with **Confidential** privacy (requiring a client secret) for a backend/system-account flow, that secret must never be committed - follow the `.env`/`.env.example` pattern already used for `smart/fhir-sandbox/`.
 
 ## Open questions for GESH
@@ -87,5 +87,5 @@ Per [`AGENTS.md`](../AGENTS.md)'s "Approval Required" and house-style `security.
 - [Build and Test SMART on FHIR Applications](https://docs.oracle.com/en/industries/health/millennium-platform-apis/build-smart-on-fhir-apps/) - registration overview, code Console link.
 - [FHIR Application Provisioning](https://docs.oracle.com/en/industries/health/millennium-platform-apis/fhir-app-provisioning/) - the per-tenant SR/go-live process (CHO/RHO/Global).
 - [SMART Application Overview Developer's Guide](https://docs.oracle.com/en/industries/health/millennium-platform-apis/smart-developer-overview/) - PowerChart access, Developer Program requirement, UI/UX and patient-safety guidance for embedded apps.
-- [FHIR Authorization Framework](https://docs.oracle.com/en/industries/health/millennium-platform-apis/fhir-authorization-framework/) - SMART STU1-only, no wildcard scopes, no-iframe-for-auth rule, scope/token mechanics.
+- [Oracle Health Authorization Framework](https://docs.oracle.com/en/industries/health/millennium-platform-apis/millennium-authorization-framework/) - SMART versions, v2 scope syntax and mandatory PKCE (rechecked 18 December 2026).
 - [SMART on FHIR app tutorial](https://engineering.cerner.com/smart-on-fhir-tutorial/) - the code Console registration field list (dated; uses DSTU2 examples, cross-checked against the current R4-first guidance above).
