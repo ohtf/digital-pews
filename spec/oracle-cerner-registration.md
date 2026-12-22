@@ -1,6 +1,6 @@
 # Registering with Oracle Health (Cerner) code Console
 
-Status: SMART v2 registration in progress. Oracle sandbox verification remains open under [R42](./roadmap.md).
+Status: Oracle issued a client ID for the provider-facing R4 application. An authenticated launch through code Console remains open under [R42](./roadmap.md).
 
 Use the GitHub Pages URLs below with invented patients only. The hosted app and local simulator have separate registrations. Oracle supports both SMART versions. Digital PEWS uses SMART App Launch 2.0 with FHIR R4.
 
@@ -21,7 +21,7 @@ Free, self-service, at <https://businesslogin.cerner.com/CernerCare>. This is th
 
 | Field | What to set |
 | --- | --- |
-| App Name | e.g. "Digital PEWS" |
+| App Name | Paediatric Early Warning Score |
 | App Type | **Provider** (provider-facing) - this is a clinical-workflow app, not patient-facing |
 | App Privacy | **Public** client, unless a backend token-exchange service is added later (we have none; see [Authorization model](#authorization-model)) |
 | SMART version | **v2** (STU2), authorisation code with S256 PKCE |
@@ -38,11 +38,17 @@ Scopes requested by the read-only application in [registration.js](../smart/regi
 - `patient/Encounter.rs` for reading or finding the admission
 - `patient/Observation.rs` for the patient's measurements
 
-After registration, set `oracle.clientId` and `oracle.issuer` together in `smart/registration.js` and redeploy. The issuer is the exact HTTPS R4 FHIR service root from the Oracle sandbox, including its tenant path. Do not use an authorisation endpoint or a full launch URL. The app refuses unknown issuers before discovery. Until these settings are available the URLs can be registered, but cannot start an Oracle session.
+The [browser registration](../smart/registration.js) uses the public **Client ID**. The separate **Application ID** is for provisioning. The expected `iss` is Oracle's [secure non-patient R4 sandbox](https://docs.oracle.com/en/industries/health/millennium-platform-apis/mfrap/srv_root_url.html):
+
+```text
+https://fhir-ehr-code.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d
+```
+
+After deploying the registration, launch from code Console with a synthetic inpatient. Confirm the actual `iss` matches the service root above. If the app refuses the launch, compare the decoded `iss` value alone. Do not share the launch URL, authorisation code or token. The app checks both the issuer and the registered callback before discovery.
 
 Verify the granted scopes, encounter context, patient-scoped searches and accepted observation codes in the supplier sandbox. The local launcher supports this route; Oracle compatibility remains unverified. Record results in the [compatibility record](smart-compatibility.md).
 
-Registering creates a **sandbox client ID** immediately, usable against Oracle's shared sandbox (`fhir-ehr.sandboxcerner.com` per the FHIR Application Provisioning doc) with no GESH involvement. This is the right first step and can happen independently of any GESH relationship.
+The registration screen showed broader access than the viewer requests. Where editable, remove unused user-level and write permissions. Confirm the actual grants during sandbox testing. See [Oracle's guidance on launch scopes](https://docs.oracle.com/en/industries/health/millennium-platform-apis/fhir-faqs-common-issues/).
 
 ## 3. Per-tenant go-live (separate from registration)
 

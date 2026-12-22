@@ -113,7 +113,7 @@ See the [Web Component Phase 2 Specification](./web-component-phase2-spec.md) fo
 - [ ] **R38 - Resolve FHIR coding and validation scope.** Determine how EPR and FHIR models represent Clinical Intuition, Carer Question, Specific Concern, selected escalation level, and provenance; decide canonical national codes and add strict FHIR R4 and UK Core validation where required.
 - [~] **R39 - Add SMART-on-FHIR conformance coverage.** The local launcher and HAPI route matches direct Canvas rendering for the synthetic birthday case. See the [compatibility record](smart-compatibility.md) for supplier and independent checks still needed.
 - [ ] **R61 - Return the chart version to the originating server in SMART-on-FHIR.** The read-only app cannot write `Provenance`. A custom header broke local CORS preflight. See the [FHIR appendix](fhir.md) for the outstanding governance and supplier decisions.
-- [~] **R42 - Register the SMART app with Oracle Health code Console.** The [registration guide](oracle-cerner-registration.md) lists the Pages URLs and SMART v2 scopes. Configure the public sandbox client ID and issuer, then test the supplier launch. Tenant activation is a separate customer action. Record account ownership outside this repository.
+- [~] **R42 - Register the SMART app with Oracle Health code Console.** The provider R4 client ID is configured for the [secure sandbox](oracle-cerner-registration.md). Verify the issuer, grants and observations during a code Console launch. Tenant activation is a separate customer action. Record account ownership outside this repository.
 
 ## Stage 6 - Distribution And Clinical Release Readiness
 

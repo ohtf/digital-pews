@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
-"""Test the built Pages app and real SDK with an intercepted synthetic HTTPS issuer."""
+"""Exercise the built Pages registration. Only the SDK download leaves the test."""
 
 import base64
 import hashlib
@@ -13,51 +13,46 @@ from playwright.sync_api import expect
 from playback import BrowserTest
 
 
-APP = 'https://pews.example/digital-pews/'
-ISSUER = 'https://ehr.example/r4'
+APP = 'https://ohtf.github.io/digital-pews/'
+ISSUER = 'https://fhir-ehr-code.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d'
+CLIENT_ID = '7f274152-fab2-45ac-b140-75ad296dfb1c'
+AUTH = 'https://auth.example'
 CALLBACK = APP + 'smart/index.html'
 LAUNCH = APP + 'smart/launch.html?iss=' + ISSUER + '&launch=synthetic'
 
 
 class PagesLaunchTest(BrowserTest):
     def setUp(self):
-        self.page = self.browser.new_page()
+        self.page = self.browser.new_page(service_workers='block')
         self.addCleanup(self.page.close)
         self.page.set_default_timeout(8000)
-        self.page.route(APP + '**', self.site_file)
-        self.page.route('https://ehr.example/**', self.ehr)
+        self.page.context.route('**/*', self.intercept)
         self.methods = ['S256']
         self.authorisation = None
         self.exchange = None
         self.discovery = 0
 
-    def site_file(self, route):
-        relative = urlsplit(route.request.url).path.removeprefix('/digital-pews/')
-        file = Path('_site') / relative
-        if relative == 'smart/registration.js':
-            # Substitute only the public settings in the intercepted response.
-            source = file.read_text().splitlines()
-            source = [f"const oracle = {{ issuer: '{ISSUER}', clientId: 'synthetic' }};"
-                      if line.startswith('const oracle = ') else line for line in source]
-            route.fulfill(body='\n'.join(source), content_type='text/javascript')
-        else:
-            route.fulfill(path=file)
-
-    def ehr(self, route):
+    def intercept(self, route):
+        # Serve the unmodified build locally, intercept discovery and refuse any
+        # unrecognised traffic. Synthetic launch parameters must never reach Oracle.
         request = route.request
         url = urlsplit(request.url)
-        headers = {'Access-Control-Allow-Origin': 'https://pews.example'}
-        if url.path == '/r4/.well-known/smart-configuration':
+        headers = {'Access-Control-Allow-Origin': 'https://ohtf.github.io'}
+        if request.url.startswith(APP):
+            route.fulfill(path=Path('_site') / url.path.removeprefix('/digital-pews/'))
+        elif request.url == 'https://cdn.jsdelivr.net/npm/fhirclient@2.5.0/build/fhir-client.min.js':
+            route.continue_()
+        elif request.url == ISSUER + '/.well-known/smart-configuration':
             self.discovery += 1
             route.fulfill(headers=headers, json={
-                'authorization_endpoint': ISSUER + '/authorize', 'token_endpoint': ISSUER + '/token',
+                'authorization_endpoint': AUTH + '/authorize', 'token_endpoint': AUTH + '/token',
                 'code_challenge_methods_supported': self.methods,
             })
-        elif url.path == '/r4/authorize':
+        elif request.url.startswith(AUTH + '/authorize?'):
             self.authorisation = parse_qs(url.query)
             query = urlencode({'code': 'synthetic', 'state': self.authorisation['state'][0]})
             route.fulfill(status=302, headers={'Location': CALLBACK + '?' + query})
-        elif url.path == '/r4/token' and request.method == 'POST':
+        elif request.url == AUTH + '/token' and request.method == 'POST':
             self.exchange = parse_qs(request.post_data)
             # No token or FHIR data needed to verify the exchange and safe failure.
             route.fulfill(status=400, headers=headers, json={'error': 'invalid_grant'})
@@ -68,6 +63,8 @@ class PagesLaunchTest(BrowserTest):
         self.page.goto(LAUNCH)
         expect(self.page.locator('.chart-status--error')).to_be_visible(timeout=10000)
         auth = self.authorisation
+        self.assertEqual(auth['client_id'], [CLIENT_ID])
+        self.assertEqual(self.exchange['client_id'], [CLIENT_ID])
         self.assertEqual(auth['redirect_uri'], [CALLBACK])
         self.assertEqual(auth['aud'], [ISSUER])
         self.assertEqual(auth['launch'], ['synthetic'])
@@ -87,6 +84,11 @@ class PagesLaunchTest(BrowserTest):
         self.assertIsNone(self.authorisation)
 
     def test_unregistered_issuer_and_bare_visits(self):
+        self.page.goto(APP + 'smart/launch.html')
+        self.assertIsNone(self.page.evaluate('''async launch => {
+            const { registration } = await import('./registration.js');
+            return registration(new URL(launch.replace('/digital-pews/', '/other-project/')));
+        }''', LAUNCH))
         self.page.goto(LAUNCH.replace(ISSUER, ISSUER + '-other'))
         expect(self.page.locator('#launch-status')).to_contain_text('Launch unavailable')
         self.assertEqual(self.discovery, 0)

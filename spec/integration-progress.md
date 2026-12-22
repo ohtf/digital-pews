@@ -48,8 +48,10 @@ Regenerate with `npm run generate:smart-seed`. The seed covers five of six inpat
 
 ### SMART v2 and Pages
 
-The [Oracle registration guide](oracle-cerner-registration.md) lists the launch and redirect URLs and current permissions. The viewer now requests a read-only snapshot using SMART v2 scopes. The Pages build copies an explicit list of application files into `/digital-pews/smart/` and shares the existing chart modules. After `s/build-site`, run `python3 -B test/browser/smart-pages.py` to exercise the HTTPS launch with a synthetic issuer, including the S256 exchange and refusal to downgrade. The Oracle client ID, exact sandbox issuer and supplier test are outstanding.
+The [Oracle registration guide](oracle-cerner-registration.md) lists the launch and redirect URLs and current permissions. The viewer requests a read-only snapshot using SMART v2 scopes. The Pages build copies an explicit list of application files into `/digital-pews/smart/` and shares the existing chart modules. After `s/build-site`, run `python3 -B test/browser/smart-pages.py` to check the registered client ID and callback with locally intercepted discovery and OAuth, including S256 and refusal to downgrade.
+
+Oracle issued a provider R4 client ID for Paediatric Early Warning Score. The source configuration pairs it with Oracle's documented secure provider sandbox. The [compatibility record](smart-compatibility.md) distinguishes the public discovery check from the pending authenticated sandbox launch.
 
 ## Remaining decisions
 
-R37-R39 still need trigger provenance, terminology, strict validation and representative supplier evidence. R42 needs Oracle registration and a synthetic test tenant. R28 still needs generated types checked against a packaged release. Visual baseline approval, browser and accessibility coverage, clinical findings B-01 to B-09, medical-device assessment and ED approval are separate gates. See the [roadmap](roadmap.md).
+R37-R39 still need trigger provenance, terminology, strict validation and representative supplier evidence. R42 needs an authenticated launch with a synthetic Oracle inpatient. R28 still needs generated types checked against a packaged release. Visual baseline approval, browser and accessibility coverage, clinical findings B-01 to B-09, medical-device assessment and ED approval are separate gates. See the [roadmap](roadmap.md).
