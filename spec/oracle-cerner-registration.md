@@ -1,6 +1,6 @@
 # Registering with Oracle Health (Cerner) code Console
 
-Status: Oracle issued a client ID for the provider-facing R4 application. An authenticated launch through code Console remains open under [R42](./roadmap.md).
+Status: Two reported code Console launches reached the [admission check](smart-compatibility.md#oracle-sandbox-checks). Retrieving a complete observation round from Oracle remains open under [R42](./roadmap.md).
 
 Use the GitHub Pages URLs below with invented patients only. The hosted app and local simulator have separate registrations. Oracle supports both SMART versions. Digital PEWS uses SMART App Launch 2.0 with FHIR R4.
 
@@ -49,6 +49,14 @@ After deploying the registration, launch from code Console with a synthetic inpa
 Verify the granted scopes, encounter context, patient-scoped searches and accepted observation codes in the supplier sandbox. The local launcher supports this route; Oracle compatibility remains unverified. Record results in the [compatibility record](smart-compatibility.md).
 
 The registration screen showed broader access than the viewer requests. Where editable, remove unused user-level and write permissions. Confirm the actual grants during sandbox testing. See [Oracle's guidance on launch scopes](https://docs.oracle.com/en/industries/health/millennium-platform-apis/fhir-faqs-common-issues/).
+
+### Using our own synthetic admissions
+
+Use the [local SMART launcher and HAPI R4](../docs/smart-launch.md) to test a known admission. The [five seeded cases](../smart/fhir-sandbox/README.md#default-seed) include the project codes for respiratory distress, oxygen device and AVPU. An inpatient label in code Console alone does not establish that the launch will supply an active encounter or these measurements.
+
+[Oracle's provider test flow](https://docs.oracle.com/en/industries/health/millennium-platform-apis/build-smart-on-fhir-apps/) offers a list of sandbox patients. [Cerner's guidance on the list](https://groups.google.com/g/cerner-fhir-developers/c/V5dIz3yDFN4) describes a limited selection. Creating a patient does not guarantee a launch from that record.
+
+The [secure sandbox metadata](https://fhir-ehr-code.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d/metadata) advertises individual Patient, Encounter and Observation creates and system-level `batch`. Our local seed uses a `transaction` with stable PUT IDs. Oracle infers [encounter class](https://docs.oracle.com/en/industries/health/millennium-platform-apis/mfrap/op-encounter-post.html) and constrains [observation writes](https://docs.oracle.com/en/industries/health/millennium-platform-apis/mfrap/op-observation-post.html). Keep the viewer read-only. Preparing records in Oracle would require separate authorisation, supported code mappings and a way to launch the selected encounter.
 
 ## 3. Per-tenant go-live (separate from registration)
 

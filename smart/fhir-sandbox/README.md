@@ -25,6 +25,10 @@ Run `s/up smart` and wait for `Seed complete.` Follow the [launch walkthrough](.
 | `patient-1-4y-deterioration` | Jamie Osei | 1-4y | 12 |
 | `patient-13y-deterioration` | Morgan Clarke | 13+y | 12 |
 
+To try a different case, change `patient` in the **local launcher** URL before clicking **Launch App!**. For example, [launch Alex Thompson](http://localhost:4013/?launch_url=http%3A%2F%2Flocalhost%3A9000%2Flaunch.html&patient=patient-5-12y-deterioration&sim_ehr=1&select_encounter=1) and select the `in-progress` encounter. Expect 26 rounds across two pages of FHIR results.
+
+To add a case, use a wholly invented patient and a unique scenario ID in [the demo catalogue](../../demo/scenarios.js). The catalogue is public. Follow the [FHIR input contract](../../spec/fhir.md) and the [generator's date and trigger restrictions](../../scripts/generate-smart-seed.mjs). Run `npm run generate:smart-seed`, then `npm test`. Start a fresh local sandbox and select `patient-<scenario-id>` in the launcher. The transaction is for local HAPI only. See [Oracle sandbox limitations](../../spec/oracle-cerner-registration.md#using-our-own-synthetic-admissions).
+
 ## Configuration and existing databases
 
 `s/smart-compose` loads `.env.example` and then `.env` if present. The default ports bind to loopback. An existing `SEED_FILE=pews.json` selects the original hand-authored Alex Thompson case (`patient-alex`) and its synthetic practitioner. Remove that override to use the birthday comparison. `SEED_ENABLED=0` disables re-seeding. The simulator may offer a practitioner picker when an old volume contains practitioners.
