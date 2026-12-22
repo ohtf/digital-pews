@@ -21,7 +21,7 @@ SPDX-FileCopyrightText = "2026 NHS England"
 SPDX-License-Identifier = "OGL-UK-3.0"
 
 [[annotations]]
-# Synthetic inpatient chart capture, 18 November 2026; cropped upper rows.
+# Synthetic inpatient chart capture, 22 December 2026; cropped upper rows.
 # Source: demo scenario 5-12y-deterioration, rendered by the project component.
 path = ["docs/img/inpatient-chart.png"]
 precedence = "aggregate"

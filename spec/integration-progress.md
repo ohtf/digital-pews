@@ -1,6 +1,6 @@
 # Integration progress
 
-Engineering review, 16 December 2026. Starting point: `759c578`. These changes concern the source checkout. Use synthetic data only. [Clinical safety status](../SAFETY.md) and [open findings](bug-log.md) apply to both routes.
+Engineering review, updated 22 December 2026. Starting point: `759c578`. These changes concern the source checkout. Use synthetic data only. [Clinical safety status](../SAFETY.md) and [open findings](bug-log.md) apply to both routes.
 
 ## Where to start
 
@@ -36,7 +36,13 @@ The source checkout includes handwritten declarations next to both entry modules
 
 **Migration from v0.2.0:** use the element entry points, not `window.NPEWSChart`, the internal `init`/`render` functions or CSS selectors targeting chart internals. Remove chart stylesheet links from the page head. Replace body layout flags with `.options.initialLayout`. The same width thresholds now apply to the space available to the element. Use `.data = null` to clear before staging inputs for another patient. [Integration guide](../docs/integration.md).
 
-**Verification:** run `s/test-playback` and `python3 -B test/browser/integration.py` with the [browser tools](../s/README.md#browser-playback-checks). The second command uses the freshly built site. It exercises the actual README snippet, host styles and duplicate IDs, mixed profiles, patient replacement, keyboard controls, reconnection, narrow containers, themes and stylesheet failure. A local before/after comparison of 393 Canvas outputs across 11 renderable scenarios at 1440, 768 and 390 CSS px matched exactly. This covers default views in one Chromium environment. It does not establish clinical correctness, accessibility, full-page pixel parity, other engines or supplier compatibility.
+**Verification:** run `s/test-playback` and `python3 -B test/browser/integration.py` with the [browser tools](../s/README.md#browser-playback-checks). The second command uses the freshly built site. It exercises the actual README snippet, host styles and duplicate IDs, mixed profiles, patient replacement, keyboard controls, reconnection, narrow containers, themes and stylesheet failure. At the isolation change, 393 Canvas outputs across 11 renderable scenarios at 1440, 768 and 390 CSS px matched exactly. That comparison predates the display changes below.
+
+## Reading the chart
+
+The simulated EHR shows DOB. The chart dates the age at the most recent supplied reading. For Zara, check DOB 18 June 2025 and age 9 months on 19 March 2026. The [SMART browser test](../test/browser/smart.py) checks both headers, all 20 rounds being present and selected readings through the local launcher. The [embed tests](../test/browser/integration.py) also check the date west of UTC.
+
+The [display notes](implementation-notes.md#reviewing-observations) explain the severity scale, oxygen markers and navigation. A local Chromium sweep exercised 792 views: 11 renderable scenarios, three themes, eight windows and three width/scale pairs (1440/1, 768/1.25 and 390/2). It checked Canvas sizes, page overflow, reading counts, first and last distress readouts and unchanged status. The separate invalid ED case showed an alert. The sweep was a one-off engineering check. The retained [browser tests](visual-regression-testing-plan.md#interaction-tests) cover selected pixels and interactions. Clinical visual approval and formal accessibility assessment remain open.
 
 ## SMART migration
 
@@ -56,4 +62,4 @@ Oracle issued a provider R4 client ID for Paediatric Early Warning Score. Two re
 
 ## Remaining decisions
 
-R37-R39 still need trigger provenance, terminology, strict validation and representative supplier evidence. R42 needs a launch with an active synthetic Oracle inpatient and complete observation rounds. R28 still needs generated types checked against a packaged release. Visual baseline approval, browser and accessibility coverage, clinical findings B-01 to B-09, medical-device assessment and ED approval are separate gates. See the [roadmap](roadmap.md).
+R37-R39 still need trigger provenance, terminology, strict validation and representative supplier evidence. R42 needs a launch with an active synthetic Oracle inpatient and complete observation rounds. R28 still needs generated types checked against a packaged release. Visual baseline approval including B-09, browser and accessibility coverage, clinical findings B-01 to B-08, medical-device assessment and ED approval are separate gates. See the [roadmap](roadmap.md).

@@ -1,6 +1,6 @@
 # Visual Regression Testing Plan
 
-Status: local demo playback checks implemented. The wider interaction suite, visual baselines and CI remain open. See [`roadmap.md`](./roadmap.md) for R15-R19.
+Status: local Chromium checks cover playback, embedding, SMART and selected Canvas pixels. Reviewed visual baselines, broader accessibility and cross-browser checks and visual CI remain open. See [roadmap](./roadmap.md) R14-R19 and R55.
 
 ## Purpose
 
@@ -19,6 +19,8 @@ Before adding the visual suite's project dependency, confirm the current stable 
 ### Interaction Tests
 
 Run `s/test-playback` locally (see [setup](../s/README.md#browser-playback-checks)). This R15 slice reuses an existing Python Playwright installation instead of adding a project dependency. It runs both standalone demos in Chromium at 1440, 920 and 390 CSS pixels using synthetic scenarios with uneven observation intervals. It drives mouse and keyboard input to check track geometry, continuous dragging, nearest-observation preview, release snapping, single-observation arrow steps and Home/End. It checks that the chart's input and rendered PEWS row's accessible description contain only observations through the selected one. It does not compare Canvas pixels, test embedded layout or touch, or validate clinical scores.
+
+After the build, run `python3 -B test/browser/integration.py`. The embed tests inspect Canvas pixels at known intervals for severity rows, oxygen units and device colours, skips, line breaks and the final PEWS box. They check keyboard, hover and touch inspection, accessible descriptions, all eight fixed windows, a fractional zoom case and the most recent reading at double pixel density. The [SMART checks](integration-progress.md#reproduce-the-comparison) include local launch, the synthetic infant and a direct Canvas comparison for the birthday admission. These checks use invented observations and require no supplier credentials.
 
 Prefer semantic assertions for behaviour that does not require pixel comparison:
 

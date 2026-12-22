@@ -11,7 +11,7 @@
    - Draw trend lines between consecutive non-skipped observations (U3.13)
    - Break lines at skipped observations (U3.10) and O2 modality changes (U9.7)
    - Y-axis: highest value at top, lowest at bottom (U3.7)
-   - Show exact values on hover (U3.5 / U3.6)
+   - Show exact values by pointer, touch or keyboard (U3.5 / U3.6)
    - Select fixed clinically useful time windows ending at the latest observation
    - Compute the PEWS score for every observation via the scorer (single
      source of truth) and select the age band per observation from the
@@ -45,8 +45,50 @@ const INPATIENT_PROFILE = Object.freeze({
 // the time axis so vertical grid lines and observation columns align
 // exactly down the whole chart. Defined once here rather than re-declared
 // in each render function, so the rows cannot drift apart.
-const PAD_LEFT  = 55;
-const PAD_RIGHT = 50;
+const PAD_LEFT  = 68;
+const PAD_RIGHT = 44;
+const MARK_CLEARANCE = 7;
+const OXYGEN_LABEL_HEIGHT = 24;
+
+// The four rows on the NHS paper chart, most severe first (U3.7, U6.3).
+// A mark belongs to an observation instant, never the interval that follows.
+const DISTRESS_SCALE = [
+  { value: 'severe', label: 'Severe', band: 'pink' },
+  { value: 'moderate', label: 'Moderate', band: 'orange' },
+  { value: 'mild', label: 'Mild', band: 'yellow' },
+  { value: 'none', label: 'None', band: 'white' },
+];
+
+// NHS oxygen grid: each column of this table is a separate vertical scale.
+// Use the profile's actual band edges (including the lowest scored level)
+// and interpolate within the printed intervals. A row is not a conversion
+// between flow and FiO₂. There is no flow tick opposite 90%.
+function oxygenScale({ oxygenDeliveryPercent: percent, oxygenDeliveryLpm: flow }) {
+  const ticks = [
+    [percent[0].min, flow[0].min],
+    [percent[1].min, flow[1].min],
+    [24, 0.1], [28, 1],
+    [percent[2].min, flow[2].min],
+    [40, 4],
+    [percent[3].min, flow[3].min],
+    [60, 8], [70, 10], [80, 15], [90, null],
+    [percent[3].max, flow[3].max],
+  ];
+  function row(value, unit) {
+    const axis = unit === 'L/min' ? 1 : 0;
+    let lower = 0;
+    for (let upper = 1; upper < ticks.length; upper++) {
+      const hi = ticks[upper][axis];
+      if (hi == null) continue;
+      const lo = ticks[lower][axis];
+      if (value <= hi || upper === ticks.length - 1) {
+        return lower + (upper - lower) * (value - lo) / (hi - lo);
+      }
+      lower = upper;
+    }
+  }
+  return { ticks, row };
+}
 
 // One renderer per mounted shell. A replacement discards this closure, its
 // scored observations and its listeners. Only the chosen window survives.
@@ -86,14 +128,24 @@ export function render({
     }[bandName] || '#ffffff';
   }
 
+  // Only allocate the visible area, including on long, high-DPI timelines.
+  function prepareCanvas(canvas) {
+    const W = canvas.offsetWidth;
+    const H = canvas.offsetHeight;
+    const scale = window.devicePixelRatio || 1;
+    const width = Math.round(W * scale);
+    const height = Math.round(H * scale);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(width / W, 0, 0, height / H, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    return { W, H, ctx };
+  }
+
   // ---- Time helpers ------------------------------------------
 
   function parseTs(ts) { return new Date(ts).getTime(); }
-
-  function fmtTime(ts) {
-    const d = new Date(ts);
-    return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  }
 
   function fmtDateTime(ts) {
     const d = new Date(ts);
@@ -154,21 +206,21 @@ export function render({
     ctx.restore();
   }
 
-  // Solid divider where the assessment phase changes (ED-PEWS triage to ongoing
-  // observations), echoing the bar between the two sections of the paper chart.
-  // No-op when there are no phase changes.
-  function drawPhaseDividers(ctx, tsToX, x0, x1, top, bottom) {
+  // Separate the ED assessment columns at the leading edge of the first
+  // ongoing box. A heavy rule at its centre would obscure the BP arrows.
+  // The plotted instants and source of the BP bands remain unchanged.
+  function drawPhaseDividers(ctx, height) {
     if (!_phaseBoundaries.length) return;
     ctx.save();
-    ctx.strokeStyle = '#0b0c0c';
+    ctx.strokeStyle = cssVar('--chart-line');
     ctx.lineWidth = 3;
     ctx.setLineDash([]);
     for (const boundary of _phaseBoundaries) {
-      const x = tsToX(boundary.ts);
-      if (x <= x0 || x >= x1) continue;
+      const column = plot.columns.find(c => c.time === boundary.ts);
+      if (!column || column.left < PAD_LEFT) continue;
       ctx.beginPath();
-      ctx.moveTo(x, top);
-      ctx.lineTo(x, bottom);
+      ctx.moveTo(column.left, 0);
+      ctx.lineTo(column.left, height);
       ctx.stroke();
     }
     ctx.restore();
@@ -198,10 +250,11 @@ export function render({
   }
 
   // ---- Grid lines & y-axis labels ----------------------------
-  function drawYAxis(ctx, yMin, yMax, step, chartHeight, padTop, padBot, padLeft, padRight, rightLabels) {
+  function drawYAxis(ctx, yMin, yMax, step, chartHeight, padTop, padBot, padLeft, padRight, oxygen) {
+    const right = ctx.canvas.offsetWidth - padRight;
     ctx.save();
     ctx.font = chartFont('11px');
-    ctx.fillStyle = '#505a5f';
+    ctx.fillStyle = cssVar('--chart-line');
     ctx.textBaseline = 'middle';
 
     // Draw finer grid lines at every integer value (lighter)
@@ -211,7 +264,7 @@ export function render({
       ctx.lineWidth = 0.5;
       ctx.beginPath();
       ctx.moveTo(padLeft, y);
-      ctx.lineTo(ctx.canvas.width - padRight, y);
+      ctx.lineTo(right, y);
       ctx.stroke();
     }
 
@@ -224,19 +277,15 @@ export function render({
       ctx.lineWidth = 0.75;
       ctx.beginPath();
       ctx.moveTo(padLeft, y);
-      ctx.lineTo(ctx.canvas.width - padRight, y);
+      ctx.lineTo(right, y);
       ctx.stroke();
-      // Left label - positioned further left to be clearly outside chart area
-      ctx.fillText(String(v), padLeft - 8, y);
-    }
-
-    // Draw right-side labels if provided
-    if (rightLabels && rightLabels.length > 0) {
-      ctx.textAlign = 'left';
-      rightLabels.forEach(labelConfig => {
-        const y = valueToY(labelConfig.value, yMin, yMax, chartHeight, padTop, padBot);
-        ctx.fillText(labelConfig.label, ctx.canvas.width - padRight + 8, y);
-      });
+      if (oxygen) {
+        const [percent, flow] = oxygen.ticks[v];
+        ctx.fillText(`${percent}%`, padLeft - 12, y);
+        if (flow != null) ctx.fillText(`${flow} L`, right + padRight - 7, y, padRight - 15);
+      } else {
+        ctx.fillText(String(v), padLeft - 14, y);
+      }
     }
 
     ctx.restore();
@@ -258,7 +307,7 @@ export function render({
   function drawTemperatureOverlays(ctx, overlays, yMin, yMax, chartHeight, padTop, padBot, padLeft, padRight) {
     if (!overlays || overlays.length === 0) return;
 
-    const W = ctx.canvas.width / (window.devicePixelRatio || 1);
+    const W = ctx.canvas.offsetWidth;
     const drawW = W - padLeft - padRight;
 
     overlays.forEach(ov => {
@@ -285,10 +334,10 @@ export function render({
       function paintLabel(text, yValue) {
         const y = valueToY(yValue, yMin, yMax, chartHeight, padTop, padBot);
         // White knockout over the grey label already drawn, then coloured text
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(text, padLeft - 4, y);
+        ctx.fillStyle = cssVar('--band-white');
+        ctx.fillRect(0, y - 6, padLeft - MARK_CLEARANCE, 12);
         ctx.fillStyle = ov.color;
-        ctx.fillText(text, padLeft - 8, y);
+        ctx.fillText(text, padLeft - 14, y);
       }
 
       // Colour the bottom boundary tick (ov.min, clamped to yMin)
@@ -355,7 +404,7 @@ export function render({
   function drawSkipMarker(ctx, x, padTop, chartHeight, padBot) {
     ctx.save();
     ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = '#b1b4b6';
+    ctx.strokeStyle = cssVar('--chart-skip-stroke');
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(x, padTop);
@@ -369,6 +418,10 @@ export function render({
   // segments: array of arrays of {x, y} points. Each sub-array is a continuous segment.
   function drawTrendLine(ctx, segments) {
     ctx.save();
+    // Clip just the line where a segment continues beyond the visible plot.
+    ctx.beginPath();
+    ctx.rect(PAD_LEFT, 0, ctx.canvas.offsetWidth - PAD_LEFT - PAD_RIGHT, ctx.canvas.offsetHeight);
+    ctx.clip();
     ctx.strokeStyle = cssVar('--chart-line') || '#0b0c0c';
     ctx.lineWidth = 2;
     ctx.lineJoin = 'round';
@@ -386,17 +439,28 @@ export function render({
     ctx.restore();
   }
 
-  function drawDots(ctx, points) {
-    // points: [{x, y, skipped}]
+  function drawMarkers(ctx, points) {
+    const ink = cssVar('--chart-dot');
+    const outline = cssVar('--band-white');
     points.forEach(p => {
-      if (p.skipped) return;
       ctx.save();
-      ctx.fillStyle = cssVar('--chart-dot') || '#0b0c0c';
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = outline;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
-      ctx.fill();
+      if (p.unit === 'L/min') {
+        // The paper chart distinguishes flow (cross) from percentage (dot).
+        ctx.moveTo(p.x - 4, p.y - 4);
+        ctx.lineTo(p.x + 4, p.y + 4);
+        ctx.moveTo(p.x - 4, p.y + 4);
+        ctx.lineTo(p.x + 4, p.y - 4);
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        ctx.strokeStyle = ink;
+      } else {
+        ctx.fillStyle = ink;
+        ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.lineWidth = 2;
       ctx.stroke();
       ctx.restore();
     });
@@ -501,215 +565,148 @@ export function render({
     });
   }
 
-  // ---- Value labels (always visible per U3.5) ----------------
+  // ---- Value labels (also available by interaction per U3.5) -
 
-  function drawValueLabels(ctx, points, unit) {
+  function drawValueLabels(ctx, points, unit, height) {
     ctx.save();
     ctx.font = chartFont('10px', 'bold');
-    ctx.fillStyle = '#0b0c0c';
     ctx.textAlign = 'center';
 
+    const occupied = [];
     points.forEach(p => {
-      if (p.skipped || p.value == null) return;
-      const label = unit === '°C' ? p.value.toFixed(1) : String(p.value);
-      // Draw small white box behind label
-      const metrics = ctx.measureText(label);
-      const lw = metrics.width + 4;
+      const label = p.unit ? `${p.value}${p.unit === 'L/min' ? 'L' : '%'}` :
+        unit === '°C' ? p.value.toFixed(1) : String(p.value);
+      const lw = ctx.measureText(label).width + 3;
       const lh = 13;
-      const lx = p.x - lw / 2;
-      const ly = p.y - 18;
+      const lx = Math.max(PAD_LEFT - MARK_CLEARANCE,
+        Math.min(p.x - lw / 2, ctx.canvas.offsetWidth - PAD_RIGHT + MARK_CLEARANCE - lw));
+      // Prefer above, then below, without covering another value or point.
+      const ly = [p.y - lh - 6, p.y + 6].find(y =>
+        y >= 0 && y + lh <= height &&
+        !occupied.some(box => box.end > lx && Math.abs(y - box.y) < lh) &&
+        !points.some(other => other !== p &&
+          other.x + 5 > lx && other.x - 5 < lx + lw && other.y + 5 > y && other.y - 5 < y + lh));
+      if (ly == null) return;
+      occupied.push({ end: lx + lw, y: ly });
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.fillRect(lx, ly, lw, lh);
       ctx.fillStyle = '#0b0c0c';
-      ctx.fillText(label, p.x, ly + 10);
+      ctx.fillText(label, lx + lw / 2, ly + 10);
     });
     ctx.restore();
   }
 
   // ---- Categorical row rendering -----------------------------
-  // Renders a thin row of coloured cells with text labels at each observation time.
-  // Used for: Respiratory Distress, AVPU, CRT
 
-  /**
-   * renderCategoricalRow(canvas, config)
-   * config: {
-   *   observations: array
-   *   getCell: fn(obs) => { label, color, textColor } | null
-   *   viewStart, viewEnd
-   * }
-   */
-  function renderCategoricalRow(canvas, config) {
-    const { observations, getCell, viewStart, viewEnd } = config;
+  function drawCategoryScale(ctx, { scale, field }, inView, tsToX, width, height) {
+    const rowHeight = height / scale.length;
+    ctx.font = chartFont('12px');
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    const ink = cssVar('--chart-line');
+    scale.forEach(({ label, band }, i) => {
+      ctx.fillStyle = ink;
+      ctx.fillText(label, PAD_LEFT - 9, (i + 0.5) * rowHeight, PAD_LEFT - 12);
+      ctx.fillStyle = getBandColour(band);
+      ctx.fillRect(PAD_LEFT, i * rowHeight, width, rowHeight);
+    });
+    drawXAxis(ctx, plot.ticks.map(tsToX), height);
+    drawPhaseDividers(ctx, height);
+    const points = [];
+    for (const o of inView) {
+      const x = tsToX(o.timestamp);
+      const row = scale.findIndex(entry => entry.value === o[field]);
+      if (row >= 0) {
+        points.push({ x, y: (row + 0.5) * rowHeight });
+      } else {
+        // Neither missing nor unsupported values belong on the 'None' row.
+        drawSkipMarker(ctx, x, 0, height, 0);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = cssVar('--chart-line');
+        ctx.fillText(o[field] == null ? '–' : '?', x, height / 2);
+      }
+    }
+    drawMarkers(ctx, points);
+  }
 
-    const dpr = window.devicePixelRatio || 1;
-    const W = canvas.offsetWidth || 800;
-    const H = canvas.offsetHeight || 30;
-    canvas.width  = W * dpr;
-    canvas.height = H * dpr;
+  function drawCells(ctx, def, top, height) {
+    ctx.save();
+    ctx.font = chartFont('11px', 'bold');
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    plot.columns.forEach(({ x, left, width }, i) => {
+      const cell = def.getCell(plot.visible[i]);
+      ctx.fillStyle = cell?.color || cssVar('--band-white');
+      ctx.fillRect(left, top, width, height);
+      ctx.strokeStyle = cssVar('--chart-grid');
+      ctx.strokeRect(left, top, width, height);
+      if (!cell?.label) return;
+      ctx.fillStyle = cell.textColor || cssVar('--chart-line');
+      ctx.fillText(cell.label, x, top + height / 2, width - 2);
+    });
+    ctx.restore();
+  }
 
-    const ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, W, H);
-
+  function renderCategoricalRow(canvas, def, inView) {
+    const { W, H, ctx } = prepareCanvas(canvas);
     const drawW = W - PAD_LEFT - PAD_RIGHT;
-    const range = viewEnd - viewStart;
+    const { tsToX } = plot;
 
-    function tsToX(ts) {
-      return PAD_LEFT + ((parseTs(ts) - viewStart) / range) * drawW;
+    if (def.scale) {
+      drawCategoryScale(ctx, def, inView, tsToX, drawW, H);
+      return;
     }
 
-    const inView = observations.filter(o => {
-      const t = parseTs(o.timestamp);
-      return t >= viewStart && t <= viewEnd;
-    });
-
-    // Background
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(PAD_LEFT, 0, drawW, H);
-
-    // Draw cells between consecutive observation columns
-    inView.forEach((o, i) => {
-      const cell = getCell(o, i, inView);
-      const x = tsToX(o.timestamp);
-      const nextObs = inView[i + 1];
-      const xEnd = nextObs ? tsToX(nextObs.timestamp) : W - PAD_RIGHT;
-      const cellW = xEnd - x;
-
-      // Background fill
-      ctx.fillStyle = (cell && cell.color) ? cell.color : '#ffffff';
-      ctx.fillRect(x, 1, cellW - 1, H - 2);
-
-      // Label centred in cell
-      if (cell && cell.label) {
-        ctx.save();
-        ctx.font = chartFont('10px', 'bold');
-        ctx.fillStyle = cell.textColor || '#0b0c0c';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(cell.label, x + cellW / 2, H / 2);
-        ctx.restore();
-      }
-    });
-
-    // Vertical grid lines at fixed hourly positions
-    ctx.strokeStyle = 'rgba(0,0,0,0.2)';
-    ctx.lineWidth = 1;
-    hourTicks(viewStart, viewEnd).forEach(t => {
-      const x = PAD_LEFT + ((t - viewStart) / range) * drawW;
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, H);
-      ctx.stroke();
-    });
-
-    drawPhaseDividers(ctx, tsToX, PAD_LEFT, W - PAD_RIGHT, 0, H);
-
-    // Border around draw area
-    ctx.strokeStyle = 'rgba(0,0,0,0.15)';
-    ctx.lineWidth = 0.75;
-    ctx.strokeRect(PAD_LEFT, 0.5, drawW, H - 1);
+    drawXAxis(ctx, plot.ticks.map(tsToX), H);
+    drawCells(ctx, def, 0, H);
+    drawPhaseDividers(ctx, H);
   }
 
   // ---- Main chart render function ----------------------------
 
-  /**
-   * renderChart(canvas, config)
-   *
-   * config: {
-   *   observations: OBSERVATIONS array (from demo-data.js)
-   *   field: string - which field to chart (e.g. 'respiratoryRate')
-   *   bandSegments: array of { ageBand, bands, startTs, endTs } - scoring-band
-   *     backgrounds segmented in time so colour zones switch at each age-band
-   *     boundary (birthday) while the y-scale stays unified
-   *   yMin, yMax, step: unified axis range across the spanned age bands
-   *   unit: string for label
-   *   viewStart: timestamp ms - left edge
-   *   viewEnd:   timestamp ms - right edge
-   *   bpMode: bool - if true, use BP special rendering
-   *   isO2Delivery: bool - handle % / L/min modality breaks
-   *   rightLabels: array - optional right Y-axis labels [{value, label}, ...]
-   * }
-   */
   function renderChart(canvas, config) {
-    const {
-      observations, field, bandSegments, yMin, yMax, step, unit,
-      viewStart, viewEnd, bpMode, isO2Delivery,
-    } = config;
-
-    const dpr = window.devicePixelRatio || 1;
-    const W = canvas.offsetWidth || 800;
-    const H = canvas.offsetHeight || 140;
-    canvas.width  = W * dpr;
-    canvas.height = H * dpr;
-
-    const ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, W, H);
-
+    const { field, bandSegments, yMin, yMax, step, unit, bpMode, oxygen } = config;
+    const { tsToX, visible, withNeighbours } = plot;
+    const { W, H: height, ctx } = prepareCanvas(canvas);
+    const H = oxygen ? height - OXYGEN_LABEL_HEIGHT : height;
     const PAD_TOP    = 10;
     const PAD_BOTTOM = 8;
 
-    const drawW = W - PAD_LEFT - PAD_RIGHT;
-
-    // X positions
-    const range = viewEnd - viewStart;
-    function tsToX(ts) {
-      return PAD_LEFT + ((parseTs(ts) - viewStart) / range) * drawW;
-    }
     const clampX = (x) => Math.max(PAD_LEFT, Math.min(W - PAD_RIGHT, x));
 
     // Draw band backgrounds, segmented in time so the colour zones switch at each
     // age-band boundary (birthday) while the y-scale stays unified.
-    const segs = (bandSegments && bandSegments.length)
-      ? bandSegments
-      : [{ bands: config.bands || [], startTs: viewStart, endTs: viewEnd }];
+    const segs = bandSegments;
     segs.forEach(seg => {
       const x0 = clampX(tsToX(seg.startTs));
       const x1 = clampX(tsToX(seg.endTs));
       if (x1 > x0) drawBands(ctx, seg.bands, yMin, yMax, x0, x1, H, PAD_TOP, PAD_BOTTOM);
     });
 
-    // Filter and sort observations within view window
-    const inView = observations.filter(o => {
-      const t = parseTs(o.timestamp);
-      return t >= viewStart && t <= viewEnd;
-    });
-
-    if (inView.length === 0) {
-      drawAgeBandBoundaries(ctx, segs, tsToX, clampX, PAD_LEFT, W - PAD_RIGHT, H, PAD_TOP, PAD_BOTTOM);
-      ctx.fillStyle = '#505a5f';
-      ctx.font = chartFont('12px');
-      ctx.fillText('No observations in range', PAD_LEFT + 8, H / 2);
-      return;
-    }
-
     // Grid + y-axis
-    drawYAxis(ctx, yMin, yMax, step, H, PAD_TOP, PAD_BOTTOM, PAD_LEFT, PAD_RIGHT, config.rightLabels);
+    drawYAxis(ctx, yMin, yMax, step, H, PAD_TOP, PAD_BOTTOM, PAD_LEFT, PAD_RIGHT, oxygen);
 
     // Temperature zone overlays (red hot box, blue cold box) - drawn after y-axis so labels sit on top
     if (config.tempOverlays) {
       drawTemperatureOverlays(ctx, config.tempOverlays, yMin, yMax, H, PAD_TOP, PAD_BOTTOM, PAD_LEFT, PAD_RIGHT);
     }
-
     // X axis grid lines at fixed hourly positions
-    const ticks = hourTicks(viewStart, viewEnd);
-    const hourXPositions = ticks.map(t => PAD_LEFT + ((t - viewStart) / range) * drawW);
-    drawXAxis(ctx, hourXPositions, H);
+    drawXAxis(ctx, plot.ticks.map(tsToX), H);
 
     // Age-band boundary dividers (birthday crossings) — drawn under the data.
     drawAgeBandBoundaries(ctx, segs, tsToX, clampX, PAD_LEFT, W - PAD_RIGHT, H, PAD_TOP, PAD_BOTTOM);
     drawSegmentZones(ctx, segs, tsToX, clampX, yMin, yMax, H, PAD_TOP, PAD_BOTTOM);
-    drawPhaseDividers(ctx, tsToX, PAD_LEFT, W - PAD_RIGHT, 0, H);
+    drawPhaseDividers(ctx, H);
 
     if (bpMode && config.derogationLines) {
-      drawRecordedBloodPressure(ctx, inView, field, config.derogationLines, yMin, yMax, H, PAD_TOP, PAD_BOTTOM, tsToX);
+      drawRecordedBloodPressure(ctx, visible, field, config.derogationLines, yMin, yMax, H, PAD_TOP, PAD_BOTTOM, tsToX);
       return;
     }
 
     if (bpMode) {
       // Blood pressure: no horizontal trend lines (U11.7), draw inward arrows
       const bpPoints = [];
-      inView.forEach(o => {
+      visible.forEach(o => {
         const sys = o[field];        // bloodPressureSystolic
         const dia = o.bloodPressureDiastolic;
         if (sys == null || dia == null) {
@@ -726,103 +723,42 @@ export function render({
       return;
     }
 
-    if (isO2Delivery) {
-      // Group into segments, breaking on modality change (U9.7) or skip
-      const segments = [];
-      let current = [];
-
-      inView.forEach(o => {
-        const delivery = o.oxygenDelivery;
-        const x = tsToX(o.timestamp);
-
-        if (delivery == null) {
-          if (current.length) segments.push(current);
-          current = [];
-          drawSkipMarker(ctx, x, PAD_TOP, H, PAD_BOTTOM);
-          return;
-        }
-
-        // Normalise value to a common scale for charting.
-        // We plot both % and L/min on the same axis (0-100 range).
-        // L/min values are scaled up by *5 so 20 L/min ~ 100% visually - this is a
-        // purely display approximation since the two units aren't directly comparable.
-        // A break in the line signals the modality change.
-        const prevO2 = current.length > 0 ? inView[inView.indexOf(o) - 1]?.oxygenDelivery : null;
-        if (prevO2 && prevO2.unit !== delivery.unit) {
-          // Modality change - break the line
-          if (current.length) segments.push(current);
-          current = [];
-        }
-
-        const displayVal = delivery.unit === 'L/min' ? delivery.value * 5 : delivery.value;
-        current.push({ x, y: valueToY(displayVal, yMin, yMax, H, PAD_TOP, PAD_BOTTOM), value: delivery.value, unit: delivery.unit });
-      });
-      if (current.length) segments.push(current);
-
-      drawTrendLine(ctx, segments);
-      segments.flat().forEach(p => {
-        ctx.save();
-        ctx.fillStyle = cssVar('--chart-dot') || '#0b0c0c';
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      });
-
-      {
-        ctx.save();
-        ctx.font = chartFont('10px', 'bold');
-        ctx.textAlign = 'center';
-        segments.flat().forEach(p => {
-          const label = `${p.value}${p.unit === 'L/min' ? 'L' : '%'}`;
-          const metrics = ctx.measureText(label);
-          const lw = metrics.width + 4;
-          const lh = 13;
-          const lx = p.x - lw / 2;
-          const ly = p.y - 18;
-          ctx.fillStyle = 'rgba(255,255,255,0.85)';
-          ctx.fillRect(lx, ly, lw, lh);
-          ctx.fillStyle = '#0b0c0c';
-          ctx.fillText(label, p.x, ly + 10);
-        });
-        ctx.restore();
-      }
-      return;
-    }
-
-    // Standard numeric chart
+    // Skip, room air and a change of oxygen unit all interrupt the trend.
     const segments = [];
     let current = [];
     const allPoints = [];
 
-    inView.forEach(o => {
-      const value = o[field];
+    withNeighbours.forEach(o => {
+      const reading = o[field];
       const x = tsToX(o.timestamp);
-
-      if (value == null) {
+      const roomAir = oxygen && o.oxygenDevice === 'air';
+      if (reading == null || roomAir) {
         if (current.length) { segments.push(current); current = []; }
-        allPoints.push({ x, y: 0, skipped: true, value: null });
-        drawSkipMarker(ctx, x, PAD_TOP, H, PAD_BOTTOM);
+        if (!roomAir && plot.contains(x)) drawSkipMarker(ctx, x, PAD_TOP, H, PAD_BOTTOM);
         return;
       }
-
-      const y = valueToY(value, yMin, yMax, H, PAD_TOP, PAD_BOTTOM);
-      current.push({ x, y });
-      allPoints.push({ x, y, skipped: false, value });
+      if (oxygen && current.length && current.at(-1).unit !== reading.unit) {
+        segments.push(current);
+        current = [];
+      }
+      const position = oxygen ? oxygen.row(reading.value, reading.unit) : reading;
+      const y = valueToY(position, yMin, yMax, H, PAD_TOP, PAD_BOTTOM);
+      const point = oxygen ? { x, y, value: reading.value, unit: reading.unit } : { x, y, value: reading };
+      current.push(point);
+      if (plot.contains(x)) allPoints.push(point);
     });
     if (current.length) segments.push(current);
 
     drawTrendLine(ctx, segments);
-    drawDots(ctx, allPoints);
-    if (_chartOptions.showValues !== false) drawValueLabels(ctx, allPoints, unit);
+    drawMarkers(ctx, allPoints);
+    if (oxygen || _chartOptions.showValues !== false) drawValueLabels(ctx, allPoints, unit, H);
+    if (oxygen) drawCells(ctx, config, H, OXYGEN_LABEL_HEIGHT);
   }
 
   // ---- State & view controls ---------------------------------
 
   let viewState = computeTimeWindow(_observations, view.hours);
+  let plot;
 
   // ---- Layout helpers ----------------------------------------
 
@@ -843,10 +779,11 @@ export function render({
   const LAYOUT_CATEGORICAL_HEIGHTS = {
     landscape: 28,
     portrait:  24,
-    mobile:    20,
+    mobile:    24,
   };
 
-  function getCategoricalHeight() {
+  function getCategoricalHeight(def) {
+    if (def.scale) return def.scale.length * 18;
     return LAYOUT_CATEGORICAL_HEIGHTS[getLayout()] ?? 28;
   }
 
@@ -857,18 +794,6 @@ export function render({
   }
 
   // ---- Categorical row cell definitions ----------------------
-
-  function getRespiratoryDistressCell(obs) {
-    const v = obs.respiratoryDistress;
-    if (v == null) return { label: '—', color: '#f0f0f0', textColor: '#888' };
-    const map = {
-      none:     { label: 'None',     color: getBandColour('white'),  textColor: '#0b0c0c' },
-      mild:     { label: 'Mild',     color: getBandColour('yellow'), textColor: '#0b0c0c' },
-      moderate: { label: 'Moderate', color: getBandColour('orange'), textColor: '#0b0c0c' },
-      severe:   { label: 'Severe',   color: getBandColour('pink'),   textColor: '#0b0c0c' },
-    };
-    return map[v] || { label: v, color: '#ffffff', textColor: '#0b0c0c' };
-  }
 
   function getCRTCell(obs) {
     const v = obs.capillaryRefill;
@@ -1016,8 +941,35 @@ export function render({
 
   // ---- Chart panel definitions --------------------------------
 
+  function oxygenPlot(bands) {
+    // The two sets of oxygen bands are shared across ages within each
+    // profile. Take both from the active profile, including the device score.
+    const oxygen = oxygenScale(bands);
+    const bandSegments = rowBandSegments('oxygenDeliveryPercent');
+    for (const segment of bandSegments) {
+      segment.bands = segment.bands.map(band => ({
+        ...band, min: oxygen.row(band.min, '%'), max: oxygen.row(band.max, '%'),
+      }));
+    }
+    return {
+      oxygen, bandSegments,
+      yMin: 0, yMax: oxygen.ticks.length - 1, step: 1,
+      getCell(o) {
+        const score = o.scoreBreakdown?.oxygen;
+        const band = bands.oxygenDeliveryPercent.find(b => b.score === score);
+        if (o.oxygenDevice === 'air') return { label: 'Air', color: getBandColour('white') };
+        const label = o.oxygenDevice || '–';
+        // A missing delivery for a level device can score zero (B-05).
+        // Don't present that missing quantity as confirmed room air.
+        if (!o.oxygenDevice || !band || (!o.oxygenDelivery && score === 0)) return { label, color: cssVar('--chart-bg') };
+        return { label, color: getBandColour(band.color) };
+      },
+    };
+  }
+
   function getChartDefs() {
-    const cfg = (_ageBands[currentAgeBand()] || _ageBands['5-12y']).chartConfig;
+    const age = _ageBands[currentAgeBand()] || _ageBands['5-12y'];
+    const cfg = age.chartConfig;
 
     // Numeric row: unified y-scale + per-segment scoring bands for boundary join.
     const numeric = (id, title, field, chartKey, scoringKey, extra = {}) => {
@@ -1052,23 +1004,15 @@ export function render({
         title:       'Respiratory Distress',
         unit:        '',
         categorical: true,
-        getCell:     getRespiratoryDistressCell,
+        field:       'respiratoryDistress',
+        scale:       DISTRESS_SCALE,
         section:     'airway',
       },
       numeric('oxygenSaturation', 'O\u2082 Saturation', 'oxygenSaturation', 'oxygenSaturation', 'oxygenSaturation', { section: 'airway' }),
-      numeric('oxygenDelivery', 'O\u2082 Delivery / Respiratory Support', 'oxygenDelivery', 'oxygenDelivery', 'oxygenDeliveryPercent', {
-        isO2Delivery: true,
-        rightLabels: [
-          { value: 100, label: '20 L' },
-          { value: 75,  label: '15 L' },
-          { value: 50,  label: '10 L' },
-          { value: 40,  label: '8 L'  },
-          { value: 25,  label: '5 L'  },
-          { value: 10,  label: '2 L'  },
-          { value: 5,   label: '1 L'  },
-        ],
-        section: 'airway',
-      }),
+      {
+        id: 'oxygenDelivery', field: 'oxygenDelivery', title: 'O\u2082 Delivery / Respiratory Support',
+        section: 'airway', unit: cfg.oxygenDelivery.unit, ...oxygenPlot(age.scoringBands),
+      },
       // --- Circulation ---
       numeric('heartRate', 'Heart Rate', 'heartRate', 'heartRate', 'heartRate', { section: 'circulation' }),
       numeric('bloodPressure', 'Blood Pressure', 'bloodPressureSystolic', 'bloodPressureSystolic', 'bloodPressureSystolic', {
@@ -1108,7 +1052,7 @@ export function render({
   const SIDEBAR_META = {
     respiratoryRate:  { unit: 'breaths/min', description: 'Count chest movements for 60 seconds', extra: null },
     oxygenSaturation: { unit: 'SpO\u2082 %', description: 'Peripheral O\u2082 saturation. Record probe site.', extra: '\u2265 95% normal | 92\u201394% low concern | \u2264 91% high concern' },
-    oxygenDelivery:   { unit: 'FiO\u2082 % / L/min', description: 'HF = High Flow \u2022 BiPAP/CPAP \u2022 NP = Nasal Prongs \u2022 FM = Face Mask \u2022 HB = Head Box \u2022 NMR = Non-rebreather', extra: 'Left = FiO\u2082 % | Right = L/min' },
+    oxygenDelivery:   { unit: '● FiO\u2082 %   × L/min', description: 'HF = High Flow • BiP = BiPAP • CP = CPAP • NP = Nasal Prongs • FM = Face Mask • HB = Head Box • NRB = Non-rebreather', extra: 'Device box: oxygen score' },
     heartRate:        { unit: 'bpm', description: 'Record pulse rate in beats per minute', extra: null },
     bloodPressure:    { unit: 'mmHg', description: 'Position: LA \u2022 RA \u2022 LL \u2022 RL. Derogation code if not attempted (NC).', extra: '\u2228 systolic \u2227 diastolic' },
     temperature:      { unit: '\u00b0C', description: 'Route: Tympanic \u2022 Axillary \u2022 Rectal', extra: null },
@@ -1194,10 +1138,10 @@ export function render({
       cell.className = def.categorical ? 'chart-grid__cell chart-grid__cell--categorical' : 'chart-grid__cell';
       if (isFirst) cell.classList.add('chart-grid__cell--first');
 
-      const h = def.categorical ? getCategoricalHeight() : getChartHeight();
+      const h = def.categorical ? getCategoricalHeight(def) : getChartHeight();
       cell.innerHTML = `
         <canvas class="chart-canvas" id="canvas-${def.id}" style="width:100%;height:${h}px;"></canvas>
-        <div class="obs-tooltip" id="tip-${def.id}"></div>
+        <div class="obs-tooltip" id="tip-${def.id}" hidden aria-hidden="true"></div>
       `;
 
       gridEl.appendChild(label);
@@ -1253,27 +1197,19 @@ export function render({
 
   // ---- PEWS canvas row (inside chart grid, aligned with parameter rows) ------
 
-  function renderPewsCanvas() {
+  function triggerText(o) {
+    const decisions = o.escalationDecisions || [];
+    const active = new Set(decisions.filter(d => d.level !== 'none').map(d => d.code));
+    const codes = decisions.map(d => d.level === 'none' && !active.has(d.code) ? `${d.code}:0` : d.code);
+    return [
+      ...new Set(codes),
+      ...(o.pendingEscalationResponses || []).map(response => `${response.code}:?`),
+      ...((o.clinicalWarnings || []).length ? ['!'] : []),
+    ].join('+');
+  }
+
+  function describePews(inView) {
     const canvas = root.getElementById('canvas-pews');
-    if (!canvas) return;
-
-    const dpr = window.devicePixelRatio || 1;
-    const W = canvas.offsetWidth || 800;
-    const H = canvas.offsetHeight || 44;
-    canvas.width  = W * dpr;
-    canvas.height = H * dpr;
-
-    const ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, W, H);
-
-    const drawW = W - PAD_LEFT - PAD_RIGHT;
-    const range = viewState.end - viewState.start;
-
-    const inView = (_scored || _observations).filter(o => {
-      const t = parseTs(o.timestamp);
-      return t >= viewState.start && t <= viewState.end;
-    });
     canvas.title = '! indicates a clinical warning; CI:? or CQ:? indicates that an escalation level is required.';
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', inView.map(observation => {
@@ -1285,10 +1221,12 @@ export function render({
       const notices = observationNotices(observation);
       return `${fmtDateTime(observation.timestamp)}: PEWS ${pewsAriaText(observation)}${reasons.length ? `; ${reasons.join(', ')}` : ''}${noneDecisions.length ? `; recorded ${noneDecisions.join(', ')}` : ''}${notices.length ? `; ${notices.join(', ')}` : ''}`;
     }).join('. '));
+  }
 
-    // White background for the draw area
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(PAD_LEFT, 0, drawW, H);
+  function renderPewsCanvas(inView) {
+    const { W, H, ctx } = prepareCanvas(root.getElementById('canvas-pews'));
+    const { tsToX } = plot;
+    drawXAxis(ctx, plot.ticks.map(tsToX), H);
 
     // Escalation level -> background colour
     function escColor(level) {
@@ -1303,36 +1241,22 @@ export function render({
       return '#0b0c0c';
     }
 
-    // Draw coloured column for each observation, extending to next observation
-    inView.forEach((o, i) => {
-      const x = PAD_LEFT + ((parseTs(o.timestamp) - viewState.start) / range) * drawW;
-      const nextObs = inView[i + 1];
-      const xEnd = nextObs
-        ? PAD_LEFT + ((parseTs(nextObs.timestamp) - viewState.start) / range) * drawW
-        : W - PAD_RIGHT;
-      const colW = xEnd - x;
-
+    plot.columns.forEach(({ x, left, width }, i) => {
+      const o = inView[i];
       const level = o.escalationLevel || null;
       const score = o.pewsTotal;
 
       // Background fill
       ctx.fillStyle = escColor(level);
-      ctx.fillRect(x, 0, colW, H);
-      if (o.complete === false) drawIncompleteHatch(ctx, x, colW, H, level);
+      // Separate adjacent totals even when the escalation colour is identical.
+      ctx.fillRect(left + 0.5, 0, width - 1, H);
+      if (!level) {
+        ctx.strokeStyle = cssVar('--chart-grid');
+        ctx.strokeRect(left, 0, width, H);
+      }
+      if (o.complete === false) drawIncompleteHatch(ctx, left, width, H, level);
 
-      const activeTriggerCodes = new Set((o.escalationDecisions || [])
-        .filter(decision => decision.level !== 'none')
-        .map(decision => decision.code));
-      const decisionCodes = (o.escalationDecisions || [])
-        .map(decision => decision.level === 'none' && !activeTriggerCodes.has(decision.code) ? `${decision.code}:0` : decision.code)
-        .filter((code, index, codes) => codes.indexOf(code) === index);
-      const pendingCodes = (o.pendingEscalationResponses || []).map(response => `${response.code}:?`);
-      const triggerCodes = [
-        ...decisionCodes,
-        ...pendingCodes,
-        ...((o.clinicalWarnings || []).length ? ['!'] : []),
-      ]
-        .join('+');
+      const triggerCodes = triggerText(o);
 
       // Score number and any national non-score trigger codes centred in the column.
       ctx.save();
@@ -1342,32 +1266,20 @@ export function render({
       const scoreText = score != null ? String(score) : incompleteScoreText(o);
       if (scoreText != null) {
         ctx.font = chartFont('16px', 'bold');
-        ctx.fillText(scoreText, x + colW / 2, triggerCodes ? H * 0.37 : H / 2);
+        ctx.fillText(scoreText, x, triggerCodes ? H * 0.37 : H / 2, width - 1);
       }
       if (triggerCodes) {
         ctx.font = chartFont('9px', 'bold');
-        ctx.fillText(triggerCodes, x + colW / 2, H * 0.72);
+        ctx.fillText(triggerCodes, x, H * 0.72, width - 1);
       }
       ctx.restore();
-    });
-
-    // Vertical grid lines at fixed hourly positions
-    ctx.strokeStyle = 'rgba(0,0,0,0.2)';
-    ctx.lineWidth = 1;
-    hourTicks(viewState.start, viewState.end).forEach(t => {
-      const x = PAD_LEFT + ((t - viewState.start) / range) * drawW;
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, H);
-      ctx.stroke();
     });
 
     // Age-band boundary markers (birthday crossings), labelled with the new band.
     const segs = _segments || [];
     if (segs.length > 1) {
-      const clampX = (x) => Math.max(PAD_LEFT, Math.min(W - PAD_RIGHT, x));
       for (let i = 1; i < segs.length; i++) {
-        const x = clampX(PAD_LEFT + ((parseTs(segs[i].startTs) - viewState.start) / range) * drawW);
+        const x = tsToX(segs[i].startTs);
         if (x <= PAD_LEFT || x >= W - PAD_RIGHT) continue;
         ctx.save();
         ctx.strokeStyle = 'rgba(11,12,12,0.55)';
@@ -1388,12 +1300,7 @@ export function render({
       }
     }
 
-    drawPhaseDividers(ctx, ts => PAD_LEFT + ((parseTs(ts) - viewState.start) / range) * drawW, PAD_LEFT, W - PAD_RIGHT, 0, H);
-
-    // Border around draw area
-    ctx.strokeStyle = 'rgba(0,0,0,0.15)';
-    ctx.lineWidth = 0.75;
-    ctx.strokeRect(PAD_LEFT, 0.5, drawW, H - 1);
+    drawPhaseDividers(ctx, H);
   }
 
   // Text for an observation's PEWS in the row's accessible label. An incomplete
@@ -1435,18 +1342,7 @@ export function render({
     const canvas = root.getElementById('canvas-time-axis');
     if (!canvas) return;
 
-    const dpr = window.devicePixelRatio || 1;
-    const W = canvas.offsetWidth || 800;
-    const H = canvas.offsetHeight || 28;
-    canvas.width  = W * dpr;
-    canvas.height = H * dpr;
-
-    const ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, W, H);
-
-    const drawW = W - PAD_LEFT - PAD_RIGHT;
-    const range = viewState.end - viewState.start;
+    const { W, H, ctx } = prepareCanvas(canvas);
 
     // Background
     ctx.fillStyle = '#f8f8f8';
@@ -1460,20 +1356,121 @@ export function render({
     ctx.strokeStyle = 'rgba(0,0,0,0.18)';
     ctx.lineWidth = 1;
 
-    hourTicks(viewState.start, viewState.end).forEach(t => {
-      const x = PAD_LEFT + ((t - viewState.start) / range) * drawW;
+    const { ticks, tsToX } = plot;
+    const labelWidth = ctx.measureText('00:00').width + 6;
+    const stride = Math.max(1, Math.ceil(labelWidth * plot.msPerPixel / 3600000));
+    ticks.forEach(t => {
+      const x = tsToX(t);
       // Short tick from top of this canvas (= continuation of the column line)
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x, 6);
       ctx.stroke();
+      if (Math.floor((viewState.end - t) / 3600000) % stride) return;
       // Format as HH:00
       const d = new Date(t);
       const label = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
       ctx.fillText(label, x, 8);
     });
 
-    drawPhaseDividers(ctx, ts => PAD_LEFT + ((parseTs(ts) - viewState.start) / range) * drawW, PAD_LEFT, W - PAD_RIGHT, 0, H);
+    drawPhaseDividers(ctx, 6);
+  }
+
+  // All rows share one proportional timeline. Reserve enough space for
+  // adjacent columns without moving any reading away from its timestamp.
+  function minimumPlotWidth(ctx, defs, inView, duration) {
+    const cells = defs.filter(def => def.getCell);
+    let plotWidth = 0;
+    const cellFont = chartFont('11px', 'bold');
+    const triggerFont = chartFont('9px', 'bold');
+    const scoreFont = chartFont('16px', 'bold');
+    let previous = 0;
+    inView.forEach((o, i) => {
+      ctx.font = triggerFont;
+      let gap = Math.max(20, ctx.measureText(triggerText(o)).width + 2);
+      ctx.font = scoreFont;
+      const score = o.pewsTotal ?? incompleteScoreText(o);
+      if (score != null) gap = Math.max(gap, ctx.measureText(String(score)).width + 2);
+      ctx.font = cellFont;
+      for (const def of cells) {
+        const cell = def.getCell(o);
+        if (cell?.label) gap = Math.max(gap, ctx.measureText(cell.label).width + 4);
+      }
+      if (i > 0) {
+        const delta = parseTs(o.timestamp) - parseTs(inView[i - 1].timestamp);
+        if (delta > 0) plotWidth = Math.max(plotWidth, Math.max(previous, gap) * duration / delta);
+      }
+      previous = gap;
+    });
+    return Math.ceil(plotWidth);
+  }
+
+  function sizeTimeline(defs, inView) {
+    const canvas = root.getElementById('canvas-pews');
+    const duration = viewState.end - viewState.start;
+    const plotWidth = minimumPlotWidth(canvas.getContext('2d'), defs, inView, duration);
+    // Bound the CSS track for unusually close timestamps. The canvas itself
+    // never grows wider than the available space beside the parameter label.
+    const span = Math.max(1, canvas.offsetWidth - PAD_LEFT - PAD_RIGHT);
+    // Prefer fitting the whole window when only a small amount of text
+    // compression is needed. The cell renderer constrains text to its box.
+    const width = plotWidth <= span * 1.1 ? 0 : Math.min(1_000_000, plotWidth + PAD_LEFT + PAD_RIGHT);
+    gridEl.style.setProperty('--timeline-width', `${width}px`);
+    // At fractional zoom the integer scrollWidth - clientWidth may exceed
+    // the reachable scrollLeft, excluding the last reading from every row.
+    gridEl.scrollLeft = gridEl.scrollWidth;
+    const maxOffset = gridEl.scrollLeft;
+    const msPerPixel = duration / (span + maxOffset);
+    const position = ts => (parseTs(ts) - viewState.start) / duration * (span + maxOffset);
+    const positions = inView.map(o => position(o.timestamp));
+    // Centre each box on its reading. The first and last can use the axis
+    // margins, and long gaps between readings stay visibly empty (B-09).
+    const widths = positions.map((x, i) => Math.min(
+      56, x - (positions[i - 1] ?? -Infinity), (positions[i + 1] ?? Infinity) - x,
+    ));
+    pan.hidden = maxOffset === 0;
+
+    // A native horizontal scroll moves one shared view of the selected
+    // window. Keep a neighbour either side solely for clipping trend lines.
+    function paint() {
+      const offset = Math.max(0, Math.min(gridEl.scrollLeft, maxOffset));
+      if (plot?.paint === paint && plot.offset === offset) return;
+      const start = viewState.start + offset * msPerPixel;
+      const end = viewState.end - (maxOffset - offset) * msPerPixel;
+      let first = positions.findIndex(x => x >= offset);
+      if (first === -1) first = positions.length;
+      let after = first;
+      while (after < positions.length && positions[after] <= offset + span) after++;
+      const visible = inView.slice(first, after);
+      const columns = visible.map((o, i) => {
+        const x = PAD_LEFT + positions[first + i] - offset;
+        const width = widths[first + i];
+        return { x, width, left: x - width / 2, time: parseTs(o.timestamp) };
+      });
+      plot = {
+        paint, offset, span, positions, msPerPixel,
+        tsToX: ts => PAD_LEFT + position(ts) - offset,
+        contains: x => x >= PAD_LEFT && x <= PAD_LEFT + span,
+        ticks: hourTicks(start, end),
+        visible, columns, first,
+        withNeighbours: inView.slice(Math.max(0, first - 1), after + 1),
+      };
+      if (!pan.hidden) {
+        pan.querySelector('.chart-pan__period').textContent = `${fmtDateTime(start)} – ${fmtDateTime(end)}`;
+        pan.querySelector('[data-direction="-1"]').disabled = first === 0;
+        pan.querySelector('[data-direction="1"]').disabled = after === positions.length;
+      }
+      dismissInspector();
+      for (const def of defs) {
+        const row = root.getElementById(`canvas-${def.id}`);
+        if (def.categorical) renderCategoricalRow(row, def, plot.visible);
+        else renderChart(row, def);
+      }
+      renderPewsCanvas(plot.visible);
+      renderTimeAxis();
+    }
+    gridEl.onscroll = paint;
+    paint();
   }
 
   function renderAll() {
@@ -1483,41 +1480,26 @@ export function render({
     renderChartVersion();
     const defs = getChartDefs();
     const h = getChartHeight();
-    const hCat = getCategoricalHeight();
+    const inView = _scored.filter(o => {
+      const t = parseTs(o.timestamp);
+      return t >= viewState.start && t <= viewState.end;
+    });
     defs.forEach(def => {
       const canvas = root.getElementById(`canvas-${def.id}`);
       if (!canvas) return;
 
       if (def.categorical) {
-        canvas.style.height = `${hCat}px`;
-        renderCategoricalRow(canvas, {
-          observations: _observations,
-          getCell:      def.getCell,
-          viewStart:    viewState.start,
-          viewEnd:      viewState.end,
-        });
+        canvas.style.height = `${getCategoricalHeight(def)}px`;
       } else {
-        canvas.style.height = `${h}px`;
-        renderChart(canvas, {
-          observations: _observations,
-          field:        def.field,
-          bandSegments: def.bandSegments,
-          yMin:         def.yMin,
-          yMax:         def.yMax,
-          step:         def.step,
-          unit:         def.unit,
-          viewStart:    viewState.start,
-          viewEnd:      viewState.end,
-          bpMode:       def.bpMode || false,
-          isO2Delivery: def.isO2Delivery || false,
-          rightLabels:  def.rightLabels || null,
-          tempOverlays: def.tempOverlays || null,
-          derogationLines: def.derogationLines || null,
-        });
+        // Leave a line of type per labelled interval, also on small displays.
+        const steps = (def.yMax - def.yMin) / def.step;
+        const plotHeight = Math.max(h, Math.ceil(steps * 13) + 18);
+        canvas.style.height = `${plotHeight + (def.oxygen ? OXYGEN_LABEL_HEIGHT : 0)}px`;
       }
     });
-    renderTimeAxis();
-    renderPewsCanvas();
+    describePews(inView);
+    sizeTimeline(defs, inView);
+    for (const def of defs) attachInspector(root.getElementById(`canvas-${def.id}`), def, inView);
   }
 
   // ---- Escalation banner -------------------------------------
@@ -1645,106 +1627,104 @@ export function render({
     `;
   }
 
-  // ---- Hover tooltip -----------------------------------------
+  // ---- Observation inspection (U3.5, U3.11, U6.8) ------------
 
-  function attachTooltip(canvasId, field, unit, bpMode, isO2Delivery, formatLabel) {
-    const canvas = root.getElementById(canvasId);
-    const tip    = root.getElementById(`tip-${canvasId.replace('canvas-', '')}`);
-    if (!canvas || !tip) return;
-
-    canvas.addEventListener('mousemove', e => {
-      const rect = canvas.getBoundingClientRect();
-      const mouseX = e.clientX - rect.left;
-
-      // Find nearest observation in view
-      const inView = _observations.filter(o => {
-        const t = parseTs(o.timestamp);
-        return t >= viewState.start && t <= viewState.end;
-      });
-      if (!inView.length) return;
-
-      const range = viewState.end - viewState.start;
-      const drawW    = canvas.offsetWidth - PAD_LEFT - PAD_RIGHT;
-
-      let nearest = null;
-      let nearestDist = Infinity;
-      inView.forEach(o => {
-        const x = PAD_LEFT + ((parseTs(o.timestamp) - viewState.start) / range) * drawW;
-        const d = Math.abs(x - mouseX);
-        if (d < nearestDist) { nearestDist = d; nearest = o; }
-      });
-
-      if (!nearest || nearestDist > 30) { tip.style.display = 'none'; return; }
-
-      let label = '';
-      if (formatLabel) {
-        label = formatLabel(nearest);
-      } else if (bpMode) {
-        const sys = nearest[field];
-        const dia = nearest.bloodPressureDiastolic;
-        label = (sys != null && dia != null) ? `${sys}/${dia} mmHg` : 'Skipped';
-      } else if (isO2Delivery) {
-        const d = nearest.oxygenDelivery;
-        label = d ? `${d.value} ${d.unit}` : 'Skipped';
-      } else {
-        const v = nearest[field];
-        label = v != null ? `${v} ${unit}` : `Skipped`;
-        const skipKey = `${field}_skipReason`;
-        if (nearest[skipKey]) label += ` (${nearest[skipKey]})`;
-      }
-
-      tip.textContent = `${fmtTime(nearest.timestamp)}: ${label}`;
-      tip.style.display = 'block';
-      tip.style.left = `${e.clientX - rect.left + 8}px`;
-      tip.style.top  = `${e.clientY - rect.top - 24}px`;
-    });
-
-    canvas.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+  function observationLabel(def, o) {
+    if (def.tooltipLabel) return def.tooltipLabel(o);
+    const field = def.field || def.id;
+    const value = o[field];
+    const reason = o[`${field}_skipReason`] || (def.bpMode && o.bloodPressureDiastolic_skipReason)
+      || (def.oxygen && o.oxygenDevice_skipReason);
+    const skipped = reason ? `Skipped (${reason})` : 'Skipped';
+    if (def.oxygen) {
+      if (o.oxygenDevice === 'air' && !value) return 'Room air';
+      const score = o.scoreBreakdown?.oxygen;
+      const points = score != null && value ? ` (oxygen score ${score})` : '';
+      const delivery = value ? `${value.value} ${value.unit}${points}` : skipped;
+      return o.oxygenDevice ? `${o.oxygenDevice}: ${delivery}` : delivery;
+    }
+    if (value == null) return skipped;
+    if (def.scale) return def.scale.find(entry => entry.value === value)?.label ?? `Unknown: ${value}`;
+    if (def.id === 'capillaryRefill') return `${value} ${value === 1 ? 'second' : 'seconds'}`;
+    if (def.categorical) return def.getCell(o).label;
+    if (def.bpMode) return o.bloodPressureDiastolic == null ? skipped : `${value}/${o.bloodPressureDiastolic} mmHg`;
+    return `${value} ${def.unit}`;
   }
 
-  // ---- Categorical row tooltip --------------------------------
+  function dismissInspector() {
+    const open = gridEl.querySelector('.obs-tooltip:not([hidden])');
+    if (open) open.hidden = true;
+  }
 
-  function attachCategoricalTooltip(canvasId, getCell, formatLabel) {
-    const canvas = root.getElementById(canvasId);
-    const tip    = root.getElementById(`tip-${canvasId.replace('canvas-', '')}`);
-    if (!canvas || !tip) return;
+  // One tab stop per parameter. The slider selects a recorded instant in
+  // this row. It never edits a value, changes the window or re-scores data.
+  function attachInspector(canvas, def, inView) {
+    const tip = root.getElementById(`tip-${def.id}`);
+    const hide = () => { if (!tip.hidden) tip.hidden = true; };
+    hide();
+    if (!inView.length) return;
+    const width = canvas.offsetWidth;
+    const { positions } = plot;
+    const last = inView.length - 1;
+    let index = last;
+    canvas.tabIndex = 0;
+    canvas.setAttribute('role', 'slider');
+    canvas.setAttribute('aria-label', `${def.title} observation`);
+    // Some accessibility trees expose only the numeric slider position.
+    // Keep the exact readout available as a description even when hidden.
+    canvas.setAttribute('aria-describedby', tip.id);
+    canvas.setAttribute('aria-valuemin', '1');
+    canvas.setAttribute('aria-valuemax', String(inView.length));
 
-    canvas.addEventListener('mousemove', e => {
-      const rect   = canvas.getBoundingClientRect();
-      const mouseX = e.clientX - rect.left;
-
-      const inView = _observations.filter(o => {
-        const t = parseTs(o.timestamp);
-        return t >= viewState.start && t <= viewState.end;
-      });
-      if (!inView.length) { tip.style.display = 'none'; return; }
-
-      const range = viewState.end - viewState.start;
-      const drawW = canvas.offsetWidth - PAD_LEFT - PAD_RIGHT;
-
-      // Find which cell the mouse is over
-      let found = null;
-      for (let i = 0; i < inView.length; i++) {
-        const o    = inView[i];
-        const x    = PAD_LEFT + ((parseTs(o.timestamp) - viewState.start) / range) * drawW;
-        const next = inView[i + 1];
-        const xEnd = next
-          ? PAD_LEFT + ((parseTs(next.timestamp) - viewState.start) / range) * drawW
-          : canvas.offsetWidth - PAD_RIGHT;
-        if (mouseX >= x && mouseX < xEnd) { found = o; break; }
+    function select(i, show = true, reveal = false) {
+      index = Math.max(0, Math.min(i, last));
+      const o = inView[index];
+      const text = `${fmtDateTime(o.timestamp)}: ${observationLabel(def, o)}`;
+      canvas.setAttribute('aria-valuenow', String(index + 1));
+      canvas.setAttribute('aria-valuetext', `${text}, ${index + 1} of ${inView.length}`);
+      tip.textContent = text;
+      if (!show) return;
+      if (reveal && !plot.contains(plot.tsToX(o.timestamp))) {
+        gridEl.scrollLeft = positions[index] - plot.span / 2;
+        plot.paint();
       }
+      if (tip.hidden) dismissInspector();
+      plot.selected = index;
+      const x = plot.tsToX(o.timestamp);
+      tip.hidden = false;
+      const tipWidth = tip.getBoundingClientRect().width * width / canvas.getBoundingClientRect().width;
+      tip.style.left = `${Math.max(0, Math.min(x - tipWidth / 2, width - tipWidth))}px`;
+      tip.parentElement.style.setProperty('--observation-x', `${x}px`);
+    }
 
-      if (!found) { tip.style.display = 'none'; return; }
+    function inspect(event) {
+      const rect = canvas.getBoundingClientRect();
+      const x = (event.clientX - rect.left) * width / rect.width;
+      let hit = -1;
+      let distance = 30;
+      plot.columns.forEach((column, i) => {
+        const d = Math.abs(column.x - x);
+        if (d <= distance) { hit = plot.first + i; distance = d; }
+      });
+      if (hit < 0) hide();
+      else if (tip.hidden || hit !== index) select(hit);
+    }
 
-      const cell = getCell(found);
-      const label = formatLabel ? formatLabel(found) : (cell ? cell.label : '—');
-      tip.textContent = `${fmtTime(found.timestamp)}: ${label}`;
-      tip.style.display = 'block';
-      tip.style.left = `${e.clientX - rect.left + 8}px`;
-      tip.style.top  = `${e.clientY - rect.top - 24}px`;
-    });
-
-    canvas.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+    select(last, root.activeElement === canvas);
+    canvas.onfocus = () => {
+      // Keep the same observation when tabbing down the parameter rows.
+      if (canvas.matches(':focus-visible')) select(plot.selected ?? (plot.first + plot.visible.length - 1), true, true);
+    };
+    canvas.onblur = hide;
+    canvas.onmousemove = inspect;
+    canvas.onclick = inspect;
+    canvas.parentElement.onmouseleave = hide;
+    canvas.onkeydown = event => {
+      const steps = { ArrowLeft: index - 1, ArrowDown: index - 1, ArrowRight: index + 1, ArrowUp: index + 1, Home: 0, End: last };
+      if (!Object.hasOwn(steps, event.key)) return;
+      event.preventDefault();
+      select(steps[event.key], true, true);
+    };
   }
 
   // ---- Layout switching --------------------------------------
@@ -1759,6 +1739,19 @@ export function render({
   // ---- Toolbar wiring ----------------------------------------
 
   function wireToolbar() {
+    pan.querySelectorAll('button').forEach(button => {
+      button.addEventListener('click', () => {
+        // Step past empty intervals, for example when a week contains only
+        // one short admission. Native scrolling still covers the full week.
+        const { positions, span, offset, first, visible } = plot;
+        const earlier = button.dataset.direction === '-1';
+        const next = earlier ? positions[first - 1] : positions[first + visible.length];
+        if (next == null) return;
+        gridEl.scrollLeft = earlier
+          ? Math.min(offset - span, Math.floor(next))
+          : Math.max(offset + span, Math.ceil(next) - span);
+      });
+    });
     layout.addEventListener('click', (event) => {
       if (!layout.isConnected) return;
       const link = event.target.closest('.toolbar__range-link');
@@ -1797,9 +1790,13 @@ export function render({
     const observer = new window.ResizeObserver(resize);
     observer.observe(layout);
     window.addEventListener('resize', resize);
+    // A hover can open a readout without first moving keyboard focus.
+    const escape = event => { if (event.key === 'Escape') dismissInspector(); };
+    window.addEventListener('keydown', escape);
     return () => {
       observer.disconnect();
       window.removeEventListener('resize', resize);
+      window.removeEventListener('keydown', escape);
     };
   }
 
@@ -1889,20 +1886,11 @@ export function render({
 
   // Build chart grid (sidebar labels + canvases as a single CSS grid)
   const gridEl = root.getElementById('chart-grid');
+  const pan = root.querySelector('.chart-pan');
   if (gridEl) buildChartGrid(gridEl);
 
   wireToolbar();
   updateActiveTimeWindow(view.hours);
-
-  // Tooltips. buildChartGrid recreates the canvases on every call, so the old
-  // listeners die with the old elements and we simply (re)attach to the new ones.
-  getChartDefs().forEach(def => {
-    if (def.categorical) {
-      attachCategoricalTooltip(`canvas-${def.id}`, def.getCell, def.tooltipLabel || null);
-    } else {
-      attachTooltip(`canvas-${def.id}`, def.field, def.unit, def.bpMode || false, def.isO2Delivery || false, def.tooltipLabel || null);
-    }
-  });
 
   renderAll();
   renderEscalationBanner();

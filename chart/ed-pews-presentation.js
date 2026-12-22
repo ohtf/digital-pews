@@ -95,14 +95,12 @@ export function edBloodPressureTooltip(observation) {
   return `Not recorded${triage}`;
 }
 
-// Name the phase only where it starts, so narrow columns stay legible; the
-// cell shading and tooltip still identify every observation's phase.
-export function edPhaseCell(observation, index = 0, inView = []) {
+// Each independent observation box must identify its own assessment phase.
+export function edPhaseCell(observation) {
   const phase = ED_POLICY.phases[observation.phase];
   if (!phase) return MISSING;
-  const continues = index > 0 && inView[index - 1]?.phase === observation.phase;
   return {
-    label: continues ? '' : phase.shortLabel,
+    label: phase.shortLabel,
     color: observation.phase === ED_POLICY.phases.order[0] ? '#dde4ee' : '#ffffff',
     textColor: '#0b0c0c',
   };

@@ -56,6 +56,18 @@ class SmartTest(BrowserTest):
         self.assertEqual(smart.evaluate('el => el.data.observations[7].oxygenDelivery'),
                          {'value': 0.5, 'unit': 'L/min'})
         expect(smart.locator('#canvas-pews')).to_have_attribute('aria-label', re.compile('18 Mar 07:00: PEWS 2;'))
+        distress = smart.get_by_role('slider', name='Respiratory Distress observation')
+        distress.press('Home')
+        expect(distress).to_have_attribute('aria-valuetext', '18 Mar 02:00: Moderate, 1 of 20')
+        distress.press('End')
+        expect(smart.locator('#tip-respiratoryDistress')).to_have_text('19 Mar 02:00: None')
+        oxygen = smart.locator('#canvas-oxygenDelivery')
+        oxygen.press('Home')
+        for _ in range(7):
+            oxygen.press('ArrowRight')
+        expect(smart.locator('#tip-oxygenDelivery')).to_have_text('18 Mar 07:00: NP: 0.5 L/min (oxygen score 1)')
+        oxygen.press('ArrowRight')
+        expect(oxygen).to_have_attribute('aria-valuetext', '18 Mar 08:00: Room air, 9 of 20')
 
     def test_paginated_admission(self):
         # HAPI returns 243 resources for this case, with a root-relative cursor

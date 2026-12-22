@@ -15,6 +15,22 @@ The selected time window **must not** affect calculation or display of the PEWS 
 
 The demo's observation playback does not add a historical-status mode to the component. Instead, the harness supplies only the selected observation and its preceding history, so the selected point is the latest observation in that explicitly labelled simulated dataset. Production consumers receive no playback control or API and continue to show status for the latest supplied observation.
 
+### Reviewing observations
+
+All rows use the same proportional time scale. The chart measures the space needed by neighbouring values and scores. When the selected window is too dense, a shared horizontal scroll area opens at the latest end. Earlier and Later move through recorded observations. The full interval remains scrollable, including gaps. Only the visible portion gets a Canvas backing store. The renderer uses one neighbouring reading on either side to clip continuing lines at the edges. A skip still breaks the line.
+
+Categorical and PEWS boxes centre on the observation time and stop short of distant neighbours. This leaves space for the final reading (B-09) and avoids implying that a recorded state continued throughout a gap. The ED phase is labelled in each box. The solid separator precedes the first ongoing column so it cannot mask its blood pressure arrows. The time of the phase change still determines the blood pressure background.
+
+Each parameter has one keyboard stop. Its slider selects a reading within the window. The readout gives the date, time and value or skip reason. It supplies both `aria-valuetext` and an accessible description because local Chromium exposed only the numeric index in the slider value. See the [controls](../docs/integration.md#review-a-reading). The PEWS row has a separate text alternative listing the window's totals and triggers. Assistive technology testing, colour-blindness support and formal contrast and target-size review remain open (H-008). Test the actual host's fonts, zoom, sticky regions and time zone. Very close timestamps can exceed the bounded scroll area.
+
+### Respiratory distress and oxygen
+
+The four severity rows follow page 1 of the [infant chart](../reference-sources/images/chart-0-11-months-1.png) and [5-12 years chart](../reference-sources/images/chart-5-12-years-1.png). U6.3 allows a labelled scale. A dot marks the recorded category. A skipped value has a dashed column and a dash, and an unsupported category has a question mark. Neither gets a dot on None. Individual clinical signs cannot be inferred from a category.
+
+The paper oxygen grid pairs separate scales. Multiplying flow by five put 1 L/min in the white percentage band even though nasal prongs at that flow score 1. The renderer now positions each value between adjacent ticks of its own scale. For example, 1 L/min (cross) and 28% (dot) share a grid line. They are different quantities. The trend breaks when the unit changes, on room air and on a skip. The device box uses the scorer's oxygen contribution, so an override can differ from the underlying delivery band.
+
+The digital axes use the active profile's [configured band boundaries](npews-scoring-tables.generated.md), including 16%, 0.01 L/min and the upper flow limit of 20 L/min. The paper chart prints `<21%` and `<0.01` at the lower edge and labels flow up to 15 L/min. The extra numeric ticks make the configured range explicit. This interpretation, very low support levels and high-flow display need clinical review. No threshold, device rule or escalation level was changed. See the [scoring notes](npews-scoring.md#implementer-notes) and [open findings](bug-log.md).
+
 ### RCPCH 1.2 - Reference chart colours
 
 NHSE has advised that Human Factors research informed the NPEWS colours, but the project does not yet have an authoritative written specification of their RGB values or screen colour-space intent. PDF rendering is not normative: print-oriented colours can be converted differently by PDF renderer, browser, operating system, output intent, and colour profile. [Issue #5](https://github.com/rcpch/digital-pews/issues/5) requests the requisite values and supporting governance from NHSE.
@@ -28,14 +44,15 @@ Use this as a manual QA checklist when comparing the rendered chart with the PDF
 ### Header and patient context
 
 - [ ] The toolbar identifies the visible chart age band; a boundary-crossing view shows both age-band codes in chronological order.
-- [ ] Patient details are populated correctly from data.
+- [ ] DOB matches the supplied calendar date. Age at last observation includes the correct date and stays fixed while reviewing history.
 - [ ] The combined patient-identification and current-escalation status remains sticky while scrolling.
 
 ### Chart layout and sidebars
 
 - [ ] All chart rows rendered by `chart/chart.js` are visible and can be compared against the PDF row order: Respiratory Rate, Respiratory Distress, O₂ Saturation, O₂ Delivery / Respiratory Support, Heart Rate, Blood Pressure, Capillary Refill Time, AVPU / Neurological, Temperature.
 - [ ] Parameter panels are stacked vertically with no visible gaps between panels.
-- [ ] Categorical rows (Respiratory Distress, Capillary Refill Time, AVPU / Neurological) render as compact coloured-cell bands.
+- [ ] Respiratory Distress shows Severe, Moderate, Mild and None in that order from the top. Missing and unknown values remain distinct from None.
+- [ ] Capillary Refill Time and AVPU / Neurological show individual boxes aligned with the PEWS row, including the final reading.
 - [ ] Categorical sidebar entries remain compact and align to their panel heights.
 - [ ] The left section sidebar uses NHS navy for section labels and vertical text.
 - [ ] The parameter sidebar uses NHS blue, with parameter names, units and descriptions aligned to the matching canvas rows.
@@ -44,9 +61,9 @@ Use this as a manual QA checklist when comparing the rendered chart with the PDF
 
 ### Axes, gridlines and time spacing
 
-- [ ] Y-axis ranges match the 5–12 years reference: RR 0–60 step 10; HR 40–180 step 20; BP 40–160 step 20; O₂ Saturation 80–100 step 5; Temperature 35–41 step 1; O₂ Delivery 0–100 step 20.
+- [ ] Y-axis ranges match the 5–12 years reference: RR 0–60 step 10; HR 40–180 step 20; BP 40–160 step 20; O₂ Saturation 80–100 step 5; Temperature 35–41 step 1.
 - [ ] Y-axis labels sit outside the plot area on the left.
-- [ ] O₂ Delivery / Respiratory Support shows dual labelling: FiO₂ percentage on the left and support / L/min labels on the right.
+- [ ] Oxygen percentage dots use the left axis and flow crosses use the right. Check the shared grid lines at 30% / 2 L/min and 50% / 6 L/min, the separate device box colours and explicit Air entries.
 - [ ] Subtle horizontal gridlines appear at y-axis ticks.
 - [ ] Prominent vertical gridlines create the observation/time column structure and align across numeric rows, categorical rows, the PEWS row and the time axis.
 - [ ] Numeric scoring bands finish immediately below the minimum-axis label and marker clearance, without a large blank strip at the bottom of each canvas.
@@ -63,8 +80,8 @@ Use this as a manual QA checklist when comparing the rendered chart with the PDF
 - [ ] Trend lines break over skipped observations.
 - [ ] O₂ Delivery trend lines break when modality changes between percentage and L/min.
 - [ ] Blood pressure renders as small open inward-pointing systolic/diastolic arrows at the exact values, joined by a vertical line, rather than an ordinary trend line.
-- [ ] Value labels and hover tooltips show the underlying observation values accurately.
-- [ ] Categorical-cell hover tooltips show the label and observation time.
+- [ ] Hover, tap and keyboard inspection give the same timestamp and value or skip reason. Labels never obscure adjacent marks. Escape dismisses the readout.
+- [ ] At narrow widths and fractional zoom, check Earlier and Later, focus visibility, first and last readings, clipping and alignment while scrolling.
 
 ### PEWS row, escalation and controls
 

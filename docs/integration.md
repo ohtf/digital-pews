@@ -25,6 +25,17 @@ The host owns the page title, layout and external patient identification. If you
 
 The chart uses local sans-serif fonts. Set `--font` on the element or `:root` before assigning data for both Canvas text and labels. The component does not fetch webfonts. A host with an overlapping bottom bar can set `--pews-footer-inset` on the chart to reserve clearance for the sticky status line.
 
+## Review a reading
+
+The header gives the patient's age on the date of the last supplied observation. Each reading uses the age band that applied when it was taken. The banner and footer continue to show the latest supplied status while you review earlier readings.
+
+- Choose a time window. If the readings need more space, scroll horizontally or use **Earlier** and **Later**. The dates between the buttons describe the part in view.
+- Hover over or tap a reading to see its time, exact value and units or the supplied skip reason. With a keyboard, Tab to a parameter and use the arrow keys to move one reading at a time. Home and End go to the first and last readings in the window. Tab continues at the same time in the next parameter. Escape closes the readout.
+- Read respiratory distress against the four labelled rows. A dot on **None** means no distress was recorded. A dashed column with a dash marks a skip. A question mark indicates an unknown category.
+- Read oxygen percentage from the left axis (dot) and flow in L/min from the right (cross). The device box colour follows the calculated oxygen score, including any device override. **Air** means room air. A change of unit, room air or a skip breaks the oxygen line.
+
+See the [display decisions and limitations](../spec/implementation-notes.md#reviewing-observations) before assessing the chart in a host application.
+
 ## Chart display and escalation responsibilities
 
 The component plots observations, calculates PEWS and derives supported escalation levels and prompts. Your host system must implement the operational response: contacting the right team, acknowledging alerts, tracking review and outcome deadlines, handling non-response and handover, and recording clinical action. Showing an escalation on the chart does not send an alert or confirm that a review has happened.
