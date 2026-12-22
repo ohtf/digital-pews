@@ -2,7 +2,7 @@
 
 Findings awaiting review. Raised 2026-08-21 during the R11 source-derived scorer vector work.
 
-Each `B-*` finding is pinned by a characterisation test in [`test/scoring/scorer-source-vectors.test.js`](../test/scoring/scorer-source-vectors.test.js). Those tests assert **current** behaviour so that any change is deliberate and visible. They are explicitly not an endorsement that the current behaviour is clinically correct.
+The original scorer findings have characterisation tests in [`test/scoring/scorer-source-vectors.test.js`](../test/scoring/scorer-source-vectors.test.js). Those tests record current behaviour. Chart and lifecycle findings have separate evidence below.
 
 Nothing in this log has been clinically reviewed. `B-01`, `B-02`, `B-05` and `B-06` change numeric PEWS output if resolved, so they are clinical-behaviour decisions, not refactors.
 
@@ -31,13 +31,13 @@ Option 3 overlaps substantially with **R53** ("make the missing BP explicit with
 
 ## Chart and contract findings (2026-12-02)
 
-Found while building the ED preview. None has been fixed: each changes inpatient behaviour, so each needs a clinical decision first.
+Found while building the ED preview. B-07 and B-08 await clinical decisions. B-09 has a display fix awaiting visual review.
 
 | ID | Finding | Current behaviour | Why it matters |
 | --- | --- | --- | --- |
 | B-07 | The inpatient scorer ignores recorded blood pressure reasons. [`data-model.md`](./data-model.md) documents `bloodPressureSystolic_skipReason: 'U4'` as scoring 4, and the inpatient chart prints the same codes. | A blood pressure skipped with `U4` scores `0`. Demo data and FHIR fixtures use other codes (`unable`, `procedure`). | Under-scores a child whose blood pressure could not be measured despite concern. Overlaps R53 and option 3 above. The ED scorer handles the reasons explicitly. |
 | B-08 | The inpatient CRT cell colours 3 seconds orange and 4 seconds or more pink. | The scorer gives 2 points for any CRT of 3 seconds or more; CRT never scores 4. A non-integer such as 2.5 s shows orange but scores 0. | The chart shows a 4-point colour for a 2-point observation (H-004). The ED chart colours CRT from its scoring rule. |
-| B-09 | Categorical and PEWS-row cells extend from an observation to the next one, and the window ends at the latest observation. | The latest observation's cell has zero width, so its score and labels overlap the right edge. | The current PEWS is hard to read in the PEWS row; the banner and footer still show it. Affects both charts. |
+| B-09 | Extending each cell to the next timestamp gave the final reading zero width and crowded adjacent labels. | Fixed in source for both charts, 22 December 2026. Centre each box on its instant and reserve space at the edges. Use the actual scroll limit at fractional zoom. | [Chromium checks](../test/browser/integration.py) sample the final score box and last distress marker. Clinical visual review remains open under R54. |
 
 ## Data-replacement finding (2026-12-04)
 
@@ -68,4 +68,4 @@ Reconciled 16 December 2026. D-01 to D-03 refer to earlier roadmap wording. The 
 
 | ID | Finding | Outcome |
 | --- | --- | --- |
-| W-01 | Suspected that the `U3.5`, `U3.6` and `U3.11` "available by interaction" claims in the traceability matrix were unsubstantiated. | **Not a defect.** `attachTooltip` and `attachCategoricalTooltip` implement hover tooltips, `chart.js:11` cites `U3.5`/`U3.6` directly, and canvases carry `aria-label` text alternatives. Worth noting only that the tooltips are `mousemove`-driven with no keyboard/focus equivalent, so keyboard-only users depend on the `aria-label` — a point for `R14`, not a traceability error. |
+| W-01 | Suspected that the `U3.5`, `U3.6` and `U3.11` interaction claims lacked evidence. | The original mouse hover supported the claims. `attachInspector` now provides pointer, touch and keyboard inspection, including timestamp and accessible description. [Browser checks](../test/browser/integration.py) cover these paths. Formal accessibility assessment remains open under R14. |

@@ -4,6 +4,8 @@ This is an R4-only adaptation of [smart-on-fhir/smart-dev-sandbox](https://githu
 
 Run `s/up smart` and wait for `Seed complete.` Follow the [launch walkthrough](../../docs/smart-launch.md). Stop with Ctrl+C or `s/down smart`. The database persists. The launcher form uses `launch_url` to fill in the application address. If the button is disabled, check this field first.
 
+The [local launcher container](docker-compose.smart.yml) shows the FHIR date of birth in the simulated EHR header. Its original age display rounded against today's date, which gave a misleading age for historical fixtures. The chart labels age at the last supplied observation with its date. Scoring uses the age band at each observation. No chart code changes the enclosing EHR.
+
 | Service | Default address |
 |---|---|
 | Control panel with prefilled launch link | <http://localhost:4000/> |
@@ -24,6 +26,10 @@ Run `s/up smart` and wait for `Seed complete.` Follow the [launch walkthrough](.
 | `patient-0-11m-febrile-convulsion` | Zara Okafor | 0-11m | 20 |
 | `patient-1-4y-deterioration` | Jamie Osei | 1-4y | 12 |
 | `patient-13y-deterioration` | Morgan Clarke | 13+y | 12 |
+
+To try a different case, change `patient` in the **local launcher** URL before clicking **Launch App!**. For example, [launch Alex Thompson](http://localhost:4013/?launch_url=http%3A%2F%2Flocalhost%3A9000%2Flaunch.html&patient=patient-5-12y-deterioration&sim_ehr=1&select_encounter=1) and select the `in-progress` encounter. Expect 26 rounds across two pages of FHIR results.
+
+To add a case, use a wholly invented patient and a unique scenario ID in [the demo catalogue](../../demo/scenarios.js). The catalogue is public. Follow the [FHIR input contract](../../spec/fhir.md) and the [generator's date and trigger restrictions](../../scripts/generate-smart-seed.mjs). Run `npm run generate:smart-seed`, then `npm test`. Start a fresh local sandbox and select `patient-<scenario-id>` in the launcher. The transaction is for local HAPI only. See [Oracle sandbox limitations](../../spec/oracle-cerner-registration.md#using-our-own-synthetic-admissions).
 
 ## Configuration and existing databases
 

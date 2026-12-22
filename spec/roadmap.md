@@ -82,12 +82,12 @@ Prepare stable inputs and repeatable tooling before building browser and screens
 
 Begin this stage after R54 so screenshot baselines protect an agreed design rather than freezing known defects.
 
-- [ ] **R14 - Establish accessible rendering.** Ensure Canvas colour lookup reads from the effective component scope and rendering meets WCAG 2.2 AA contrast and target-size requirements; add automated browser assertions.
-- [~] **R15 - Add browser interaction tests.** Local Chromium checks cover playback, embedding, lifecycle, input replacement and layout isolation. See the [test plan](visual-regression-testing-plan.md#interaction-tests). Wider keyboard, empty input, 200% zoom and cross-browser verification remain open.
+- [~] **R14 - Establish accessible rendering.** The component reads its own colours. Local tests cover labelled severity rows, keyboard inspection and accessible descriptions. Verify assistive technology behaviour, colour-blindness support, WCAG 2.2 AA contrast and target sizes.
+- [~] **R15 - Add browser interaction tests.** Local Chromium checks cover playback, embedding, lifecycle, input replacement, fixed windows, scrolling and mouse, touch and keyboard inspection. See the [test plan](visual-regression-testing-plan.md#interaction-tests). Wider keyboard, empty input, 200% browser zoom and cross-browser verification remain open.
 - [ ] **R16 - Establish deterministic visual-regression infrastructure.** Add Playwright with controlled fonts, timezone, data, viewport, and device scale without Storybook or a hosted visual-testing service; see the [Visual Regression Testing Plan](./visual-regression-testing-plan.md).
 - [ ] **R17 - Approve the visual baseline matrix.** Capture all age bands, landscape/portrait/mobile layouts, supported themes, birthday crossing, skipped values, oxygen-modality changes, sparse observations, and non-score triggers against the NHS reference chart.
 - [ ] **R18 - Add visual CI and change governance.** Run browser checks on pull requests and document who approves intentional clinical visual changes and baseline updates.
-- [ ] **R55 - Verify observation-chart rendering.** Use R14-R19 to provide browser and Canvas regression evidence for the behaviour delivered under R3: proportional spacing, exact points, trend continuity, skip and modality breaks, birthday transitions, PEWS totals, escalation presentation, fixed time windows, and responsive layouts.
+- [~] **R55 - Verify observation-chart rendering.** [Local checks](integration-progress.md#reading-the-chart) sample proportional positions, severity markers, oxygen scales, trend breaks and the final score box. Complete R14-R19 for reviewed coverage of birthday transitions, PEWS totals, escalation, time windows and responsive layouts.
 
 ## Stage 4 - Web Component Hardening
 
@@ -113,7 +113,7 @@ See the [Web Component Phase 2 Specification](./web-component-phase2-spec.md) fo
 - [ ] **R38 - Resolve FHIR coding and validation scope.** Determine how EPR and FHIR models represent Clinical Intuition, Carer Question, Specific Concern, selected escalation level, and provenance; decide canonical national codes and add strict FHIR R4 and UK Core validation where required.
 - [~] **R39 - Add SMART-on-FHIR conformance coverage.** The local launcher and HAPI route matches direct Canvas rendering for the synthetic birthday case. See the [compatibility record](smart-compatibility.md) for supplier and independent checks still needed.
 - [ ] **R61 - Return the chart version to the originating server in SMART-on-FHIR.** The read-only app cannot write `Provenance`. A custom header broke local CORS preflight. See the [FHIR appendix](fhir.md) for the outstanding governance and supplier decisions.
-- [~] **R42 - Register the SMART app with Oracle Health code Console.** The provider R4 client ID is configured for the [secure sandbox](oracle-cerner-registration.md). Verify the issuer, grants and observations during a code Console launch. Tenant activation is a separate customer action. Record account ownership outside this repository.
+- [~] **R42 - Register the SMART app with Oracle Health code Console.** Two [sandbox launches](smart-compatibility.md#oracle-sandbox-checks) reached the admission check. Verify the grants and retrieve complete rounds for an active synthetic inpatient. Account for Oracle's unsupported Observation `encounter` filter while preserving patient and admission checks. Tenant activation is a separate customer action. Record account ownership outside this repository.
 
 ## Stage 6 - Distribution And Clinical Release Readiness
 

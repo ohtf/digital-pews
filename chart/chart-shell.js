@@ -71,7 +71,12 @@ export const CHART_SHELL_HTML = /* html */ `
     </div>
 
     <div class="charts-layout">
-      <div class="chart-grid" id="chart-grid" role="table" aria-label="Observation charts"></div>
+      <div class="chart-pan" hidden>
+        <button type="button" data-direction="-1" aria-controls="chart-grid">Earlier</button>
+        <span class="chart-pan__period"></span>
+        <button type="button" data-direction="1" aria-controls="chart-grid">Later</button>
+      </div>
+      <div class="chart-grid" id="chart-grid" role="group" aria-label="Observation charts"></div>
     </div>
   </main>
 

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { fromFhirBundleToChartModel } from '../../chart/fhir-adapter.js';
 import { scoreObservationsForPatient } from '../../chart/npews-scorer.js';
 import { SCENARIOS } from '../../demo/scenarios.js';
+import { ED_SCENARIOS } from '../../demo/ed-scenarios.js';
 import seed from '../../smart/fhir-sandbox/seed/generated-pews.json';
 import legacy from '../../smart/fhir-sandbox/seed/pews.json';
 
@@ -40,6 +41,23 @@ describe('synthetic SMART admissions', () => {
     });
   }
 
+  it('reproduces the infant oxygen changes, totals and AVPU escalations on both routes', () => {
+    const id = '0-11m-febrile-convulsion';
+    for (const { patient, observations } of [SCENARIOS.find(s => s.id === id), readCase(id)]) {
+      const prongs = ['NP', 1, 'L/min'];
+      expect(observations.slice(0, 9).map(o => [o.oxygenDevice, o.oxygenDelivery?.value, o.oxygenDelivery?.unit])).toEqual([
+        prongs, prongs, prongs, ['FM', 40, '%'], ['FM', 24, '%'],
+        prongs, prongs, ['NP', 0.5, 'L/min'], ['air', undefined, undefined],
+      ]);
+      // Temperature and AVPU do not add points. V and P can raise the level.
+      const scored = scoreObservationsForPatient(patient, observations);
+      expect(scored.map(o => [o.pewsTotal, o.escalationLevel])).toEqual([
+        [5, 'high'], [3, 'high'], [3, 'low'], [13, 'emergency'], [5, 'high'],
+        [4, 'low'], [3, 'low'], [2, 'low'], ...Array(12).fill([0, null]),
+      ]);
+    }
+  });
+
   it('crosses the fifth birthday at round five, with the expected score and level on both routes', () => {
     // Independent expectations for the catalogue case, not computed by the adapter.
     // The chart uses local calendar days. Interpret the UK winter seed in GMT
@@ -53,4 +71,15 @@ describe('synthetic SMART admissions', () => {
       ]);
     }
   });
+});
+
+it('uses plausible oxygen percentages in both synthetic catalogues', () => {
+  // Fixture guard only. The national scoring bands and boundary tests include lower values.
+  for (const { id, observations } of [...SCENARIOS, ...ED_SCENARIOS]) {
+    for (const { timestamp, oxygenDelivery } of observations) {
+      if (oxygenDelivery?.unit !== '%') continue;
+      expect(oxygenDelivery.value, `${id} ${timestamp}`).toBeGreaterThanOrEqual(21);
+      expect(oxygenDelivery.value, `${id} ${timestamp}`).toBeLessThanOrEqual(100);
+    }
+  }
 });

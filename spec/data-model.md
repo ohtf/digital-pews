@@ -52,6 +52,8 @@ Derived/config structures are documented where they live:
   backgrounds switch at the exact birthday instant, with a dashed divider marking the seam.
 - `age` / `ageBracket` are human-readable display strings only and play no part in scoring.
 
+The header treats a date-only DOB as a calendar day in the chart's local time zone. It labels the age at the last supplied observation with the date of that observation. With an empty history it labels a calculated age as age today. An age supplied without DOB is labelled as reported.
+
 ---
 
 ## 2. Observation
@@ -133,6 +135,8 @@ chart.options = {
 not infer this setting from absent patient fields: only an explicit `false` hides the header.
 
 Assigning `.options` replaces the options object. For partial changes, spread the previous value. Auto layout uses the chart's width: mobile below 480 CSS px, portrait below 720, landscape otherwise. An unchanged `initialTimeWindow` preserves a user's toolbar choice across data and presentation updates. Changing the option sets a new window; omitting a previously explicit window resets it to 24 hours. The window always ends at the latest supplied observation.
+
+Supply one round per distinct instant in chronological order. Dense windows open at the latest end and allow horizontal review. `showValues` controls optional labels beside ordinary numeric points. The chart retains oxygen unit labels and device codes. It omits point labels that would obscure other marks. [Reading inspection](../docs/integration.md#review-a-reading) remains available with either setting.
 
 ---
 

@@ -55,6 +55,12 @@ function nthBirthday(parts, n) {
   return new Date(parts.y + n, parts.m, parts.d, 0, 0, 0, 0);
 }
 
+// Display the same calendar day used for age bands. Parsing an ISO date-only
+// string with new Date(dob) instead shifts it a day west of UTC.
+export function localBirthDate(dob) {
+  return nthBirthday(dobParts(dob), 0);
+}
+
 // ---------------------------------------------------------------------------
 // Age in completed (whole) years — calendar exact
 // ---------------------------------------------------------------------------
