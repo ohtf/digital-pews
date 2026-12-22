@@ -44,7 +44,9 @@ The old patient-only query could join multiple admissions. A code from another s
 
 Supply a single linked inpatient Encounter, including its start time, and a complete set of supported measurements or explicit skips for each instant. Check the [accepted inputs](fhir.md) before upgrading. The application rejects ambiguity rather than choosing the newest admission or filling gaps with zeros.
 
-Regenerate with `npm run generate:smart-seed`. The seed covers five of six inpatient scenarios. `non-score-escalation` is excluded until national trigger representation and provenance are resolved (R38). Three synthetic admission starts now match the first recorded observation. No clinical threshold, observation time or measured value changed. The original single-patient seed remains selectable. Use the [sandbox notes](../smart/fhir-sandbox/README.md) when reusing a database.
+Regenerate with `npm run generate:smart-seed`. The seed covers five of six inpatient scenarios. `non-score-escalation` is excluded until national trigger representation and provenance are resolved (R38). Three synthetic admission starts now match the first recorded observation. The original single-patient seed remains selectable. Use the [sandbox notes](../smart/fhir-sandbox/README.md) when reusing a database.
+
+**Infant fixture, 22 December 2026.** Zara's nasal prong readings of 20% and 15% were below room air. The replacement synthetic observations use 1 L/min, falling to 0.5 L/min at 07:00, then room air at 08:00. These are invented flows, not conversions from FiO₂. The face mask readings remain 40% and 24%. Only the 07:00 total changes (1 to 2, still Low). The [seed tests](../test/fhir/seed.test.js) check all 20 totals and escalation levels through both input routes. The scoring rules are unchanged. Clinical review of the scenarios remains open under R5.
 
 ### SMART v2 and Pages
 
