@@ -4,6 +4,8 @@ This is an R4-only adaptation of [smart-on-fhir/smart-dev-sandbox](https://githu
 
 Run `s/up smart` and wait for `Seed complete.` Follow the [launch walkthrough](../../docs/smart-launch.md). Stop with Ctrl+C or `s/down smart`. The database persists. The launcher form uses `launch_url` to fill in the application address. If the button is disabled, check this field first.
 
+The [local launcher container](docker-compose.smart.yml) shows the FHIR date of birth in the simulated EHR header. Its original age display rounded against today's date, which gave a misleading age for historical fixtures. The chart labels age at the last supplied observation with its date. Scoring uses the age band at each observation. No chart code changes the enclosing EHR.
+
 | Service | Default address |
 |---|---|
 | Control panel with prefilled launch link | <http://localhost:4000/> |

@@ -33,6 +33,27 @@ class EmbedTest(BrowserTest):
         expect(self.page.locator('.sticky-footer__score')).to_have_text('0')
         expect(self.page).to_have_title('Host record')
 
+    def test_age_at_observation_uses_calendar_dob_west_of_utc(self):
+        page = self.browser.new_page(timezone_id='America/New_York')
+        self.addCleanup(page.close)
+        page.goto(f'{self.site}/chart/example.html')
+        chart = page.locator('npews-chart')
+        chart.evaluate('''async el => {
+            const { SCENARIOS } = await import('/scenarios.js');
+            const { patient, observations } = SCENARIOS.find(s => s.id === '0-11m-febrile-convulsion');
+            el.data = {patient, observations: [{...observations[0], timestamp: '2026-03-17T23:59:59'}]};
+        }''')
+        header = chart.locator('.patient-header__meta')
+        expect(header).to_contain_text('DOB: 18 Jun 2025')
+        expect(header).to_contain_text('Age at last observation: 8 months (17 Mar 2026)')
+        chart.evaluate('''el => {
+            const { patient, observations } = el.data;
+            el.data = {patient, observations: [...observations, {...observations[0], timestamp: '2026-03-18T00:00:00'}]};
+        }''')
+        expect(header).to_contain_text('Age at last observation: 9 months (18 Mar 2026)')
+        chart.get_by_role('link', name='1h', exact=True).click()
+        expect(header).to_contain_text('Age at last observation: 9 months (18 Mar 2026)')
+
     def test_properties_set_before_registration_and_cleanup(self):
         self.host('<npews-chart></npews-chart><npews-chart></npews-chart>')
         self.page.evaluate('''async () => {

@@ -4,6 +4,7 @@
 """Run only against our local, synthetic Compose sandbox, after s/build-site."""
 
 import hashlib
+import re
 import unittest
 
 from playwright.sync_api import expect
@@ -35,12 +36,26 @@ class SmartTest(BrowserTest):
         expect(self.page.locator('#patient')).to_have_value(patient_id)
         with self.context.expect_page() as popup:
             self.page.locator('#ehr-launch-url').click()
-        frame = popup.value.frame_locator('iframe').first
+        self.ehr = popup.value
+        frame = self.ehr.frame_locator('iframe').first
         # No user identity scope: the local launcher goes straight to the encounter.
         frame.locator('tr').filter(has_text='in-progress').click()
         smart = frame.locator('npews-chart')
         expect(smart.locator('#canvas-pews')).to_be_visible(timeout=15000)
         return smart
+
+    def test_infant_launch(self):
+        smart = self.launch('patient-0-11m-febrile-convulsion')
+        identity = self.ehr.locator('.patient').filter(has_text='Zara Okafor')
+        expect(identity).to_contain_text('DOB: 2025-06-18')
+        expect(identity).not_to_contain_text('age:')
+        expect(smart.locator('.patient-header__meta')).to_contain_text('DOB: 18 Jun 2025')
+        expect(smart.locator('.patient-header__meta')).to_contain_text('Age at last observation: 9 months (19 Mar 2026)')
+        expect(smart.locator('.toolbar__chart-identifier')).to_have_text('0-11m')
+        self.assertEqual(smart.evaluate('el => el.data.observations.length'), 20)
+        self.assertEqual(smart.evaluate('el => el.data.observations[7].oxygenDelivery'),
+                         {'value': 0.5, 'unit': 'L/min'})
+        expect(smart.locator('#canvas-pews')).to_have_attribute('aria-label', re.compile('18 Mar 07:00: PEWS 2;'))
 
     def test_paginated_admission(self):
         # HAPI returns 243 resources for this case, with a root-relative cursor

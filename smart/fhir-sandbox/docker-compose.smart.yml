@@ -177,6 +177,19 @@ services:
     # NOTE: upstream smart-dev-sandbox only publishes a :latest tag (archived repo).
     # No version tag available to pin against.
     image: docker.io/smartonfhir/smart-launcher:latest
+    # The upstream simulator rounds age relative to today. Our admissions
+    # have fixed dates. Show the recorded DOB in this local EHR header and
+    # leave age at observation to the chart. Check the template on restart too.
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        sed -i 's/, age: /, DOB: /; s/patient-age/patient-dob/g; s/Lib\.formatAge(patient\.birthDate, patient\.deceasedDateTime)/patient.birthDate || "Unknown"/' static/ehr.html
+        grep -Fq ', DOB: ' static/ehr.html && grep -Fq '.patient-dob").text(patient.birthDate || "Unknown")' static/ehr.html || {
+          echo "Unexpected SMART launcher header. Check the local DOB adaptation." >&2
+          exit 1
+        }
+        exec node ./src/index.js
     environment:
       - HOST=${HOST}
       - NODE_ENV=production

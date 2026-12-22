@@ -20,7 +20,7 @@
 
 import { AGE_BANDS, ESCALATION_META } from './npews-scoring-config.js';
 import { scoreObservationsForPatient } from './npews-scorer.js';
-import { resolveAgeBand, ageBandSegments, completedYears } from './age-band.js';
+import { resolveAgeBand, ageBandSegments, completedYears, localBirthDate } from './age-band.js';
 import { escalationStatusLabel } from './escalation-presentation.js';
 import { CHART_VERSION } from './version.js';
 
@@ -1805,19 +1805,18 @@ export function render({
 
   // ---- Patient header ----------------------------------------
 
-  // Human-readable age from a date of birth, computed at `at` (defaults to now).
+  // Human-readable age from a calendar date of birth at a specified instant.
   // Infants (<1 year) are shown in whole months; otherwise whole years. Returns
   // null when no usable DOB is present so the caller can fall back.
-  function formatAge(dob, at = new Date()) {
+  function formatAge(dob, at) {
     if (!dob) return null;
     try {
       const years = completedYears(dob, at);
       if (years < 0) return null;
       if (years >= 1) return `${years} year${years === 1 ? '' : 's'}`;
-      const b = new Date(dob);
-      const a = at instanceof Date ? at : new Date(at);
-      let months = (a.getFullYear() - b.getFullYear()) * 12 + (a.getMonth() - b.getMonth());
-      if (a.getDate() < b.getDate()) months -= 1;
+      const b = localBirthDate(dob);
+      let months = (at.getFullYear() - b.getFullYear()) * 12 + (at.getMonth() - b.getMonth());
+      if (at.getDate() < b.getDate()) months -= 1;
       months = Math.max(0, months);
       return `${months} month${months === 1 ? '' : 's'}`;
     } catch (_) {
@@ -1825,10 +1824,7 @@ export function render({
     }
   }
 
-  function fmtDob(dob) {
-    if (!dob) return '';
-    const d = new Date(dob);
-    if (Number.isNaN(d.getTime())) return String(dob);
+  function fmtDate(d) {
     return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   }
 
@@ -1841,15 +1837,13 @@ export function render({
     if (nameEl) nameEl.textContent = p.name || '';
 
     if (metaEl) {
-      // Age is derived from DOB (relative to the latest observation) so it can
-      // never drift from the date of birth; fall back to a stored age string.
-      const latestTs = (_observations && _observations.length)
-        ? _observations[_observations.length - 1].timestamp
-        : undefined;
-      const age = formatAge(p.dob, latestTs ? new Date(latestTs) : new Date()) || p.age || '';
+      const latestTs = _observations.at(-1)?.timestamp;
+      const at = latestTs ? new Date(latestTs) : new Date();
+      const age = formatAge(p.dob, at);
       const rows = [
-        p.dob        ? ['DOB', fmtDob(p.dob)]     : null,
-        age          ? ['Age', age]               : null,
+        p.dob        ? ['DOB', fmtDate(localBirthDate(p.dob))] : null,
+        age && latestTs ? ['Age at last observation', `${age} (${fmtDate(at)})`]
+          : age ? ['Age today', age] : p.age ? ['Reported age', p.age] : null,
         p.nhsNumber  ? ['NHS', p.nhsNumber]       : null,
         p.ward       ? ['Ward', p.ward]           : null,
         p.bed        ? ['Bed', p.bed]             : null,
